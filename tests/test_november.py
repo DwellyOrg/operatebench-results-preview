@@ -40,6 +40,7 @@ def encode(value):
 # Historical intake assertions retain their exact original census and goldens.
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
+@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None)
 class NovemberTests(unittest.TestCase):
     @patch.object(build, 'load_fable', new=lambda: None)
     def test_absent_parity(self):

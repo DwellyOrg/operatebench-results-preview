@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "route": "openai-codex",
+  "access_mode": "subscription",
+  "decision_format": "codex-json-envelope",
+  "requested_reasoning": "low",
+  "requested_service_tier": "standard",
+  "case_set": "same-44-cases",
+  "observations": [
+    {
+      "model": "gpt-6.2-sol",
+      "date": "2026-11-28",
+      "assigned": 44,
+      "scored": 44,
+      "goal_completed": 43,
+      "reliable": 18,
+      "canonical_decisions": 1088
+    }
+  ]
+}

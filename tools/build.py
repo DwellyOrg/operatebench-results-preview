@@ -377,6 +377,8 @@ OPENAI_API_MODELS = frozenset(('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'g
                             'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'))
 SUBSCRIPTIONS_FILE = 'OPENAI_SUBSCRIPTIONS.json'
 SUBSCRIPTIONS_DIGEST = '5a44bd391e13317719b5fa8454711b1838aed9e347558d81bb510655332d2c15'
+SUBSCRIPTIONS_METHOD = 'Each subscription entry uses one observation, separate from API results.'
+NON_SUBSCRIPTIONS_SCOPE = SUBSCRIPTIONS_METHOD + ' For non-subscription entries: '
 SUBSCRIPTIONS_NOTE = ('Subscription results are separate observations on the same 44 cases via the OpenAI Codex '
     'subscription route. Low reasoning and Standard service tier were requested. Decisions used a Codex JSON '
     'envelope, not native function calling. Subscription observations have no per-run USD estimate; '
@@ -802,13 +804,22 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
             '<strong>' + percent(row.goal) + '</strong></span>'
             '<span class="chart-stat chart-cost"><span class="metric-label">Est. run cost</span>'
             '<strong>' + cost + '</strong></span></li>')
+    has_subscriptions = any(r.subscription for r in rows)
+    if fable or has_subscriptions:
+        rate_note = 'Percentages follow the per-model methodology in Methodology &amp; sources below.'
+    elif packet:
+        rate_note = 'Both are average percentages across one or two observations.'
+    else:
+        rate_note = 'Both are average percentages across two observations.'
+    if has_subscriptions:
+        rate_note += ' ' + SUBSCRIPTIONS_METHOD
     chart = ('<figure class="leaderboard" aria-labelledby="chart-title" aria-describedby="chart-note method">'
             '<figcaption id="chart-title">Quality, tasks solved &amp; cost</figcaption>'
             '<div class="chart-key"><span><i class="quality-key" aria-hidden="true"></i>Strict quality</span>'
             '<span><i class="goal-key" aria-hidden="true"></i>Tasks solved</span>'
-            f'<span class="chart-sort">{len(rows)} {"entries" if any(r.subscription for r in rows) else "models"} · sorted by quality</span></div>'
+            f'<span class="chart-sort">{len(rows)} {"entries" if has_subscriptions else "models"} · sorted by quality</span></div>'
             '<p id="chart-note">Mint shows cases passing all quality checks. The blue endpoint shows tasks solved '
-            '(goal achieved), including those passing all checks. Both are average percentages across two observations.</p>'
+            f'(goal achieved), including those passing all checks. {rate_note}</p>'
             '<div class="chart-header" aria-hidden="true"><span>Model</span>'
             '<span class="chart-axis"><span>0%</span><span>50%</span><span>100%</span></span>'
             '<span>Quality ↓</span><span>Tasks solved</span><span>Est. run cost</span></div>'
@@ -816,12 +827,6 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
 
     if incomplete_five:
         chart = chart.replace('</ol></figure>', '</ol><p>≥ marks a recorded-usage subtotal; total cost is unknown.</p></figure>')
-    if fable:
-        chart = chart.replace('Both are average percentages across two observations.',
-            'Percentages follow the per-model methodology in Methodology &amp; sources below.')
-    elif packet:
-        chart = chart.replace('Both are average percentages across two observations.',
-            'Both are average percentages across one or two observations.')
     return chart
 
 
@@ -970,6 +975,8 @@ def render(rows=None, *, subscriptions=None):
     template = template.replace('<p id="method">' + method + '</p>',
         '<p id="method">Exploratory results from synthetic cases, not a controlled ranking. '
         'Run settings and coverage vary; costs are estimates, not invoices.</p>', 1)
+    if subscriptions:
+        method = NON_SUBSCRIPTIONS_SCOPE + method
     footer = re.search(r'<footer>(.*?)</footer>', template).group(1)
     brand = re.search(r'<div class="brand">.*?</div>', footer).group(0)
     provenance = footer.replace(brand, '', 1)
@@ -1058,6 +1065,7 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
             if row['model'] in FIVE_FILES:
                 row['observation_count'] = 1
     if subscriptions:
+        value['method'] = NON_SUBSCRIPTIONS_SCOPE + value['method']
         value['openai_subscription_provenance'] = dict(packet=SUBSCRIPTIONS_FILE, sha256=SUBSCRIPTIONS_DIGEST)
     summaries = {r['model']: r for r in value['models']}
     value['models'] = []

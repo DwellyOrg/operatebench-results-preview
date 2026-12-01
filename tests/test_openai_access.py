@@ -1,6 +1,7 @@
 import copy
 import json
 import shutil
+from contextlib import ExitStack
 from fractions import Fraction
 from hashlib import sha256
 from pathlib import Path
@@ -15,6 +16,8 @@ from test_build import Document
 API_MODELS = frozenset(('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'gpt-6.1-terra',
                         'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'))
 FILE = 'OPENAI_SUBSCRIPTIONS.json'
+SUBS_METHOD = 'Each subscription entry uses one observation, separate from API results.'
+LEGACY_SCOPE = SUBS_METHOD + ' For non-subscription entries: '
 
 
 def encode(value):
@@ -53,6 +56,8 @@ class OpenAIAccessTests(unittest.TestCase):
             -Fraction(**r['goal_rate']), r['model'].casefold(), r['model'])))
         # Undo only the presentation change and compare the entire legacy report.
         baseline = copy.deepcopy(report)
+        self.assertTrue(baseline['method'].startswith(LEGACY_SCOPE), baseline['method'])
+        baseline['method'] = baseline['method'].removeprefix(LEGACY_SCOPE)
         baseline.pop('openai_subscription_provenance')
         baseline['models'] = [dict(r) for r in rows if r.get('access_mode') != 'subscription']
         for old in baseline['models']:
@@ -84,6 +89,46 @@ class OpenAIAccessTests(unittest.TestCase):
         self.assertIn('not native function calling', page)
         self.assertIn('no per-run USD estimate', page)
         self.assertIn('Low reasoning and Standard service tier were requested', page)
+        chart_note = page.split('<p id="chart-note">', 1)[1].split('</p>', 1)[0]
+        self.assertIn(SUBS_METHOD, chart_note)
+        self.assertIn('additional intake models use one observation each', chart_note)
+        methodology = page.split('<summary>Methodology &amp; sources</summary>', 1)[1]
+        self.assertIn(LEGACY_SCOPE + 'Fable 5.2 uses the best-quality of two runs', methodology)
+
+    def test_subscription_methodology_without_other_optional_packets(self):
+        with ExitStack() as stack:
+            for name in ('selected_six', 'november', 'fable', 'carbon', 'openai62', 'five'):
+                disabled = [] if name in ('openai62', 'five') else None
+                stack.enter_context(patch.object(build, 'load_' + name, return_value=disabled))
+            files = build.outputs()
+            page = files['index.html'].decode()
+            self.assertEqual(page, build.render())
+            with patch.object(build, 'load_subscriptions', return_value=None):
+                legacy = build.outputs()
+
+        chart_note = page.split('<p id="chart-note">', 1)[1].split('</p>', 1)[0]
+        methodology = page.split('<summary>Methodology &amp; sources</summary><p>', 1)[1].split('</p>', 1)[0]
+        with self.subTest(surface='chart note'):
+            self.assertNotIn('Both are average percentages across two observations.', chart_note)
+            self.assertIn(SUBS_METHOD, chart_note)
+        with self.subTest(surface='detailed methodology'):
+            self.assertTrue(methodology.startswith(
+                LEGACY_SCOPE + 'Unweighted average of two original per-observation rates'), methodology)
+        report = json.loads(files['MODEL_AVERAGES.json'])
+        baseline = json.loads(legacy['MODEL_AVERAGES.json'])
+        with self.subTest(surface='JSON method'):
+            self.assertEqual(report['method'], LEGACY_SCOPE + baseline['method'])
+        rows = [r for r in report['models'] if r.get('access_mode') == 'subscription']
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row['observation_count'], 1)
+        self.assertEqual(Fraction(**row['quality_rate']), Fraction(18, 44))
+        self.assertEqual(Fraction(**row['goal_rate']), Fraction(43, 44))
+        self.assertIsNone(row['average_full_run_estimate'])
+        self.assertEqual([r for r in report['models'] if r.get('access_mode') != 'subscription'],
+                         baseline['models'])
+        self.assertNotIn(SUBS_METHOD, legacy['index.html'].decode())
+        self.assertNotIn(SUBS_METHOD, baseline['method'])
 
     def test_closed_subscription_aggregate_and_exact_bytes(self):
         packet = fixture()

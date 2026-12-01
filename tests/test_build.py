@@ -89,6 +89,14 @@ class BuildTests(unittest.TestCase):
         self.rows = build.all_rows()
         self.latest = build.latest_rows()
 
+    def test_preview_omits_dated_roadmap(self):
+        page = build.render()
+        document = Document()
+        document.feed(page)
+        self.assertNotIn('roadmap', document.ids)
+        self.assertNotIn('#roadmap', document.urls)
+        self.assertNotIn('Working toward a December launch.', page)
+
     def test_all_published_rows(self):
         expected = [line.split('|') for line in EXPECTED.splitlines()]
         self.assertEqual(len(self.public_rows), 19)

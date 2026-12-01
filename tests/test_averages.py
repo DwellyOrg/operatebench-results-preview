@@ -44,6 +44,12 @@ def historical_ui_bytes(name, raw):
     text = text.replace('aria-describedby="chart-note method"', 'aria-describedby="chart-note method cost-note"', 1)
     text = text.replace('per-model methodology in Methodology &amp; sources below.', 'per-model methodology above.')
     text = text.replace('per-model methodology in Methodology &amp; sources below;', 'per-model methodology above;')
+    # Restore the retired section only for exact historical page comparisons.
+    results = '<section id="results" aria-labelledby="results-title">'
+    if text.count(results) != 1 or 'id="roadmap"' in text:
+        raise AssertionError('Unexpected roadmap or results section markup')
+    historical_roadmap = Path(__file__).with_name('fixtures').joinpath('historical_roadmap.html').read_text(encoding='utf-8')
+    text = text.replace(results, historical_roadmap + results, 1)
     return text.replace('style.css?v=b88e9e918e53', 'style.css?v=35344b7bf793', 1).encode()
 
 ORDER = '''gpt-6-astra

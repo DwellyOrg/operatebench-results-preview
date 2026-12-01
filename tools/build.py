@@ -3,7 +3,7 @@ import argparse
 from datetime import date
 import json
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP, ROUND_FLOOR, ROUND_CEILING, localcontext
 from fractions import Fraction
 from hashlib import sha256
@@ -373,6 +373,58 @@ def load_openai62():
     return packets
 
 
+OPENAI_API_MODELS = frozenset(('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'gpt-6.1-terra',
+                            'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'))
+SUBSCRIPTIONS_FILE = 'OPENAI_SUBSCRIPTIONS.json'
+SUBSCRIPTIONS_DIGEST = '5a44bd391e13317719b5fa8454711b1838aed9e347558d81bb510655332d2c15'
+SUBSCRIPTIONS_METHOD = 'Each subscription entry uses one observation, separate from API results.'
+NON_SUBSCRIPTIONS_SCOPE = SUBSCRIPTIONS_METHOD + ' For non-subscription entries: '
+SUBSCRIPTIONS_NOTE = ('Subscription results are separate observations on the same 44 cases via the OpenAI Codex '
+    'subscription route. Low reasoning and Standard service tier were requested. Decisions used a Codex JSON '
+    'envelope, not native function calling. Subscription observations have no per-run USD estimate; '
+    'this does not mean the runs were free.')
+
+
+def parse_subscriptions(raw, digest):
+    if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        raise ValueError('Subscription packet requires an approved byte pin')
+    if sha256(raw).hexdigest() != digest:
+        raise ValueError('Subscription packet bytes drift')
+    packet = json.loads(raw, object_pairs_hook=unique_fields)
+    literals = dict(schema_version=1, route='openai-codex', access_mode='subscription',
+        decision_format='codex-json-envelope', requested_reasoning='low',
+        requested_service_tier='standard', case_set='same-44-cases')
+    if (type(packet) is not dict or set(packet) != set(literals) | {'observations'}
+            or any(type(packet[k]) is not type(v) or packet[k] != v for k, v in literals.items())
+            or type(packet['observations']) is not list or not packet['observations']):
+        raise ValueError('Invalid subscription packet metadata')
+    seen = set()
+    counts = ('assigned', 'scored', 'goal_completed', 'reliable', 'canonical_decisions')
+    for obs in packet['observations']:
+        if (type(obs) is not dict or set(obs) != set(counts) | {'model', 'date'}
+                or type(obs['model']) is not str or obs['model'] not in OPENAI_API_MODELS
+                or obs['model'] in seen
+                or type(obs['date']) is not str or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', obs['date'])
+                or any(type(obs[k]) is not int for k in counts)
+                or obs['assigned'] != 44 or obs['scored'] != 44
+                or not 0 <= obs['reliable'] <= obs['goal_completed'] <= obs['scored']
+                or obs['canonical_decisions'] < obs['scored']):
+            raise ValueError('Invalid subscription observation or coverage')
+        date.fromisoformat(obs['date'])
+        seen.add(obs['model'])
+    return packet
+
+
+def load_subscriptions():
+    try:
+        raw = (ROOT / 'source' / SUBSCRIPTIONS_FILE).read_bytes()
+    except FileNotFoundError as e:
+        if SUBSCRIPTIONS_DIGEST is None:
+            return None
+        raise ValueError('Approved subscription packet missing') from e
+    return parse_subscriptions(raw, SUBSCRIPTIONS_DIGEST), raw
+
+
 # Approved packets require individual byte pins; other models remain inactive.
 NEMOTRON_MODEL = 'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4'
 NEMOTRON_VARIANT = 'provider-adapter-overlay-on-public-base'
@@ -611,10 +663,26 @@ class Average:
     model: str
     quality: Fraction
     goal: Fraction
+    subscription: bool = field(default=False, kw_only=True)
+
+    @property
+    def label(self):
+        if self.subscription:
+            return self.model + '-subs'
+        if self.model in OPENAI_API_MODELS:
+            return self.model + '-API'
+        return self.model
 
 
 def average_order(row):
-    return (-row.quality, -row.goal, row.model.casefold(), row.model)
+    return (-row.quality, -row.goal, row.label.casefold(), row.label)
+
+
+def report_rows(rows, subscriptions):
+    extra = [Average(o['model'], Fraction(o['reliable'], o['scored']),
+                     Fraction(o['goal_completed'], o['scored']), subscription=True)
+             for o in subscriptions['observations']] if subscriptions else []
+    return sorted([*rows, *extra], key=average_order)
 
 
 def average_rows(rows=None):
@@ -714,11 +782,11 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
     for rank, row in enumerate(rows, 1):
         quality = Decimal(row.quality.numerator) * 100 / row.quality.denominator
         goal = Decimal(row.goal.numerator) * 100 / row.goal.denominator
-        label = '<code>' + escape(row.model) + '</code>'
+        label = '<code>' + escape(row.label) + '</code>'
         if packet:
             label = '<span>' + label + '</span>'
-        cost = escape(money(by_model[row.model]))
-        if row.model in incomplete_five:
+        cost = 'Not available' if row.subscription else escape(money(by_model[row.model]))
+        if not row.subscription and row.model in incomplete_five:
             low = Decimal(by_model[row.model]['mean_cost_low_usd'])
             cost = f'${low.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
             cost = '<span aria-label="at least ' + cost + ', recorded usage subtotal">≥ ' + cost + '</span>'
@@ -736,13 +804,22 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
             '<strong>' + percent(row.goal) + '</strong></span>'
             '<span class="chart-stat chart-cost"><span class="metric-label">Est. run cost</span>'
             '<strong>' + cost + '</strong></span></li>')
+    has_subscriptions = any(r.subscription for r in rows)
+    if fable or has_subscriptions:
+        rate_note = 'Percentages follow the per-model methodology in Methodology &amp; sources below.'
+    elif packet:
+        rate_note = 'Both are average percentages across one or two observations.'
+    else:
+        rate_note = 'Both are average percentages across two observations.'
+    if has_subscriptions:
+        rate_note += ' ' + SUBSCRIPTIONS_METHOD
     chart = ('<figure class="leaderboard" aria-labelledby="chart-title" aria-describedby="chart-note method">'
             '<figcaption id="chart-title">Quality, tasks solved &amp; cost</figcaption>'
             '<div class="chart-key"><span><i class="quality-key" aria-hidden="true"></i>Strict quality</span>'
             '<span><i class="goal-key" aria-hidden="true"></i>Tasks solved</span>'
-            f'<span class="chart-sort">{len(rows)} models · sorted by quality</span></div>'
+            f'<span class="chart-sort">{len(rows)} {"entries" if has_subscriptions else "models"} · sorted by quality</span></div>'
             '<p id="chart-note">Mint shows cases passing all quality checks. The blue endpoint shows tasks solved '
-            '(goal achieved), including those passing all checks. Both are average percentages across two observations.</p>'
+            f'(goal achieved), including those passing all checks. {rate_note}</p>'
             '<div class="chart-header" aria-hidden="true"><span>Model</span>'
             '<span class="chart-axis"><span>0%</span><span>50%</span><span>100%</span></span>'
             '<span>Quality ↓</span><span>Tasks solved</span><span>Est. run cost</span></div>'
@@ -750,12 +827,6 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
 
     if incomplete_five:
         chart = chart.replace('</ol></figure>', '</ol><p>≥ marks a recorded-usage subtotal; total cost is unknown.</p></figure>')
-    if fable:
-        chart = chart.replace('Both are average percentages across two observations.',
-            'Percentages follow the per-model methodology in Methodology &amp; sources below.')
-    elif packet:
-        chart = chart.replace('Both are average percentages across two observations.',
-            'Both are average percentages across one or two observations.')
     return chart
 
 
@@ -777,7 +848,10 @@ def five_cost_scope(packets):
     return note + ''.join(', '.join(models) + ': ' + assumption + ' ' for assumption, models in groups.items())
 
 
-def render(rows=None):
+def render(rows=None, *, subscriptions=None):
+    if subscriptions is None:
+        loaded = load_subscriptions()
+        subscriptions = loaded[0] if loaded is not None else {}
     rows = average_rows(rows)
     costs = load_costs(r.model for r in rows)
     packet = load_selected_six()
@@ -876,7 +950,10 @@ def render(rows=None):
                 source = 'public base revision'
                 refs += ' · evaluated with a separate provider adapter overlay'
             template = template.replace('<footer>', '<footer><p><a href="./' + FIVE_FILES[new['model']] + '">' + escape(new['model']) + ' observation aggregates (JSON)</a> · <a href="' + UPSTREAM + '/tree/' + new['source_revision'] + '">' + source + ' for ' + escape(new['model']) + '</a>' + refs + '</p>')
-    chart = render_chart(rows, costs, packet, fable, five)
+    if subscriptions:
+        template = template.replace('<footer>', '<footer><p>' + SUBSCRIPTIONS_NOTE +
+            ' <a href="./' + SUBSCRIPTIONS_FILE + '">OpenAI subscription observation aggregates (JSON)</a></p>')
+    chart = render_chart(report_rows(rows, subscriptions), costs, packet, fable, five)
     if openai62:
         for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',
                      'Both are average percentages across one or two observations.',
@@ -898,6 +975,8 @@ def render(rows=None):
     template = template.replace('<p id="method">' + method + '</p>',
         '<p id="method">Exploratory results from synthetic cases, not a controlled ranking. '
         'Run settings and coverage vary; costs are estimates, not invoices.</p>', 1)
+    if subscriptions:
+        method = NON_SUBSCRIPTIONS_SCOPE + method
     footer = re.search(r'<footer>(.*?)</footer>', template).group(1)
     brand = re.search(r'<div class="brand">.*?</div>', footer).group(0)
     provenance = footer.replace(brand, '', 1)
@@ -911,16 +990,21 @@ def render(rows=None):
     return template
 
 
-def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=()):
+def summary_row(row, cost) -> dict:
+    return dict(model=row.model, average_quality_percent=percent(row.quality),
+        average_goal_achieved_percent=percent(row.goal),
+        quality_rate={'numerator': row.quality.numerator, 'denominator': row.quality.denominator},
+        goal_rate={'numerator': row.goal.numerator, 'denominator': row.goal.denominator},
+        average_full_run_estimate=cost)
+
+
+def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=(),
+                   subscriptions=None):
     by_model = {r['model']: r for r in costs['models']}
     value = {'schema_version': 1,
         'method': 'Unweighted mean of two original per-observation rates; exact rational arithmetic.',
         'cost_assumptions': costs['assumptions'],
-        'models': [dict(model=r.model, average_quality_percent=percent(r.quality),
-            average_goal_achieved_percent=percent(r.goal),
-            quality_rate={'numerator': r.quality.numerator, 'denominator': r.quality.denominator},
-            goal_rate={'numerator': r.goal.numerator, 'denominator': r.goal.denominator},
-            average_full_run_estimate=by_model[r.model]) for r in rows]}
+        'models': [summary_row(r, by_model[r.model]) for r in rows]}
     if packet:
         value['cost_assumptions'] = SELECTED_COST_SCOPE + costs['assumptions']
         value['method'] = 'Unweighted mean of one or two original per-observation rates; exact rational arithmetic.'
@@ -980,6 +1064,20 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
         for row in value['models']:
             if row['model'] in FIVE_FILES:
                 row['observation_count'] = 1
+    if subscriptions:
+        value['method'] = NON_SUBSCRIPTIONS_SCOPE + value['method']
+        value['openai_subscription_provenance'] = dict(packet=SUBSCRIPTIONS_FILE, sha256=SUBSCRIPTIONS_DIGEST)
+    summaries = {r['model']: r for r in value['models']}
+    value['models'] = []
+    for row in report_rows(rows, subscriptions):
+        if row.subscription:
+            summary = summary_row(row, None)
+            summary.update(model=row.label, canonical_model=row.model, access_mode='subscription', observation_count=1)
+        else:
+            summary = summaries[row.model]
+            if row.model in OPENAI_API_MODELS:
+                summary.update(model=row.label, canonical_model=row.model, access_mode='api')
+        value['models'].append(summary)
     return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
 
 
@@ -1011,8 +1109,11 @@ def outputs():
     for new in five:
         rows = sorted(rows + [november_average(new)], key=average_order)
         costs = dict(costs, models=costs['models'] + [november_cost(new)])
-    files = {'index.html': render().encode(),
-            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five),
+    loaded = load_subscriptions()
+    subscriptions, subscription_raw = loaded if loaded is not None else ({}, None)
+    files = {'index.html': render(subscriptions=subscriptions).encode(),
+            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five,
+                                                 subscriptions=subscriptions),
             'REPEAT_20261024.json': (ROOT / 'source/REPEAT_20261024.json').read_bytes(),
             'GEMINI_AGGREGATES.json': (ROOT / 'source/GEMINI_AGGREGATES.json').read_bytes(),
             'favicon.svg': (ROOT / 'tools/favicon.svg').read_bytes(),
@@ -1021,6 +1122,8 @@ def outputs():
             'LICENSE-DATA': (ROOT / 'LICENSE-DATA').read_bytes(),
             '.nojekyll': b'',
             'AVERAGE_COSTS.json': (ROOT / 'source/AVERAGE_COSTS.json').read_bytes()}
+    if subscription_raw is not None:
+        files[SUBSCRIPTIONS_FILE] = subscription_raw
 
     if packet:
         raw = (ROOT / 'source' / SELECTED_SIX_FILE).read_bytes()
@@ -1064,12 +1167,15 @@ def main():
         actual = {str(p.relative_to(site)) for p in site.rglob('*') if p.is_file()}
         if actual != set(files) or any(not (site / name).exists() or (site / name).read_bytes() != data for name, data in files.items()):
             raise SystemExit('Generated site differs; run python3 tools/build.py')
-        print(f'OK: pinned sources, model averages and generated site match ({len(json.loads(files["MODEL_AVERAGES.json"])["models"])} models).')
+        print(f'OK: pinned sources, model summaries and generated site match ({len(json.loads(files["MODEL_AVERAGES.json"])["models"])} entries).')
     else:
+        subscription_download = site / SUBSCRIPTIONS_FILE
+        if SUBSCRIPTIONS_FILE not in files and (subscription_download.exists() or subscription_download.is_symlink()):
+            raise SystemExit(f'Remove site/{SUBSCRIPTIONS_FILE} before rebuilding without subscriptions.')
         site.mkdir(exist_ok=True)
         for name, data in files.items():
             (site / name).write_bytes(data)
-        print(f'Built site/ with {len(json.loads(files["MODEL_AVERAGES.json"])["models"])} model averages.')
+        print(f'Built site/ with {len(json.loads(files["MODEL_AVERAGES.json"])["models"])} model entries.')
 
 if __name__ == '__main__':
     main()

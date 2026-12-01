@@ -1,8 +1,8 @@
 # OperateBench model results
 
-A static, offline results preview for 38 exact model IDs. Each leaderboard row combines strict quality, tasks solved (goal achievement), and a full-run cost estimate. Fable 5.2 selects one whole best-quality observation of two; fourteen models, including both OpenAI 6.2 models, Hydrogen, Neon, Ember, Ripple, Kimi K3.1 Pro and Nemotron, each use one observation; the remaining models use two-observation means. A single horizontal bar overlays strict quality in mint and goal achievement in blue on a common 0–100% scale. Goal achievement includes strict-quality cases; the rates are not added. Exact percentages and one USD estimate appear alongside each bar, with no separate results table.
+A static, offline results preview for 38 exact model IDs, shown as 39 entries because GPT-6.2 Sol has separate API and subscription observations. Each row shows strict quality, tasks solved (goal achievement), and a full-run cost estimate where available. Fable 5.2 selects one whole best-quality observation of two; fifteen entries use one observation; the remaining entries use two-observation means. A single horizontal bar overlays strict quality in mint and goal achievement in blue on a common 0–100% scale. Goal achievement includes strict-quality cases; the rates are not added.
 
-For models other than Fable 5.2, each metric is the unweighted arithmetic mean of one or two original per-observation rates, calculated with exact rational arithmetic. It is not a pooled rate. Rows sort by exact displayed quality rate descending, exact displayed goal achievement rate descending, case-insensitive model ID ascending, then exact model ID ascending. Display percentages round to one decimal place. The original 21 models retain their two-rate means; the six earlier additional models and both OpenAI 6.2 models have one observation each. Heterogeneous runtime/evaluator versions and provider settings make these descriptive observations, not a controlled ranking.
+For entries other than Fable 5.2, each metric is the unweighted arithmetic mean of one or two original per-observation rates, calculated with exact rational arithmetic. It is not a pooled rate. Rows sort by exact quality rate descending, exact goal achievement rate descending, case-insensitive row label ascending, then exact row label ascending. Display percentages round to one decimal place. The original 21 models retain their two-rate means; the six earlier additional models and both OpenAI 6.2 API entries have one observation each. Heterogeneous runtime/evaluator versions and provider settings make these descriptive observations, not a controlled ranking.
 
 The [pinned observation study](https://github.com/DwellyOrg/OperateBench/blob/3672fdeb6153e6677f5d36d6e6628f50f2efb1d5/docs/studies/2026-10-observations.md) explains the original grades and known correction. Original snapshots and reported grades remain unchanged. The new downloadable `MODEL_AVERAGES.json` contains model summaries (including the disclosed Fable selection), observation counts, aggregate assumptions and selected-six provenance; legacy data endpoints remain available for compatibility.
 
@@ -35,7 +35,7 @@ Original OperateBench results are owned by Prospire Technologies Ltd. The pinned
 The approved NOVEMBER_20261105.json preserves both claude-sonnet-5-5 observations
 from public source revision 213d672ddaa8ec296c6b0bbe7b9c8e01785e020e
 (https://github.com/DwellyOrg/OperateBench/tree/213d672ddaa8ec296c6b0bbe7b9c8e01785e020e).
-The 38 models comprise 23 two-observation means, fourteen single-observation rates and one best-of-two Fable selection.
+The 39 entries comprise 23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection.
 Sonnet means are strict quality 39/88, goal achievement 81/88 and USD 20.309033
 per 44-case observation, using complete reported usage at official current tariffs.
 Stand-alone diagnostics are excluded from row costs and quality. These are
@@ -64,6 +64,18 @@ attempt overhead of USD 1.7911276 and USD 0.4501136. They use Standard and
 cache-TTL pricing on complete reported token usage; additional fees are unknown.
 These estimates are not invoices. The results have no independent human or
 official benchmark validation.
+
+The seven historical OpenAI API rows use `-API` labels. The separate `-subs`
+entry comes from the pinned [subscription aggregate](source/OPENAI_SUBSCRIPTIONS.json).
+On November 28, 2026, `gpt-6.2-sol-subs` scored all 44 cases, with strict quality
+18/44, goal achievement 43/44, and 1,088 canonical decisions. The Codex
+subscription route used a JSON decision envelope rather than native function
+calling; low reasoning and Standard service tier were requested. Per-run USD
+is unavailable, not zero. In `MODEL_AVERAGES.json`, `model` is the row label;
+the split entries also include `canonical_model` and `access_mode`. The API
+cost objects, original aggregate downloads and observations retain their
+canonical model IDs and original values. No subscription row appears until its
+full 44-case aggregate is approved and pinned.
 
 The approved `GEMINI_4_HYDROGEN.json` and `GEMINI_4_NEON.json` each record
 one observation of the same 44 cases using public evaluated source revision

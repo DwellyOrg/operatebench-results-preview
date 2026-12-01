@@ -62,6 +62,7 @@ def encode(value):
 
 
 @patch.object(build, 'load_five', new=lambda: [])
+@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None)
 class OpenAI62Tests(unittest.TestCase):
     def test_closed_schema_and_pins(self):
         for model in build.OPENAI62_FILES:

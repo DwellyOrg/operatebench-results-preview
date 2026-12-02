@@ -138,6 +138,23 @@
       "access_mode": "api"
     },
     {
+      "model": "gpt-6-astra-subs",
+      "average_quality_percent": "93.2%",
+      "average_goal_achieved_percent": "100.0%",
+      "quality_rate": {
+        "numerator": 41,
+        "denominator": 44
+      },
+      "goal_rate": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "average_full_run_estimate": null,
+      "canonical_model": "gpt-6-astra",
+      "access_mode": "subscription",
+      "observation_count": 1
+    },
+    {
       "model": "gemini-4-neon",
       "average_quality_percent": "88.6%",
       "average_goal_achieved_percent": "100.0%",
@@ -156,6 +173,23 @@
         "mean_cost_low_usd": "109.913439",
         "mean_cost_high_usd": "109.913439"
       },
+      "observation_count": 1
+    },
+    {
+      "model": "gpt-6.2-astra-subs",
+      "average_quality_percent": "88.6%",
+      "average_goal_achieved_percent": "100.0%",
+      "quality_rate": {
+        "numerator": 39,
+        "denominator": 44
+      },
+      "goal_rate": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "average_full_run_estimate": null,
+      "canonical_model": "gpt-6.2-astra",
+      "access_mode": "subscription",
       "observation_count": 1
     },
     {
@@ -180,6 +214,23 @@
       "observation_count": 1,
       "canonical_model": "gpt-6.1-terra",
       "access_mode": "api"
+    },
+    {
+      "model": "gpt-6.1-sol-subs",
+      "average_quality_percent": "81.8%",
+      "average_goal_achieved_percent": "100.0%",
+      "quality_rate": {
+        "numerator": 9,
+        "denominator": 11
+      },
+      "goal_rate": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "average_full_run_estimate": null,
+      "canonical_model": "gpt-6.1-sol",
+      "access_mode": "subscription",
+      "observation_count": 1
     },
     {
       "model": "claude-fable-5-1",
@@ -330,6 +381,23 @@
       "observation_count": 1
     },
     {
+      "model": "gpt-6.1-terra-subs",
+      "average_quality_percent": "38.6%",
+      "average_goal_achieved_percent": "95.5%",
+      "quality_rate": {
+        "numerator": 17,
+        "denominator": 44
+      },
+      "goal_rate": {
+        "numerator": 21,
+        "denominator": 22
+      },
+      "average_full_run_estimate": null,
+      "canonical_model": "gpt-6.1-terra",
+      "access_mode": "subscription",
+      "observation_count": 1
+    },
+    {
       "model": "grok-4.7",
       "average_quality_percent": "33.3%",
       "average_goal_achieved_percent": "100.0%",
@@ -370,6 +438,23 @@
         "pricing_basis": "retained_tariff_estimate"
       },
       "observation_count": 2
+    },
+    {
+      "model": "gpt-6-sol-subs",
+      "average_quality_percent": "25.0%",
+      "average_goal_achieved_percent": "93.2%",
+      "quality_rate": {
+        "numerator": 1,
+        "denominator": 4
+      },
+      "goal_rate": {
+        "numerator": 41,
+        "denominator": 44
+      },
+      "average_full_run_estimate": null,
+      "canonical_model": "gpt-6-sol",
+      "access_mode": "subscription",
+      "observation_count": 1
     },
     {
       "model": "gemini-4-hydrogen",
@@ -580,6 +665,23 @@
         "pricing_basis": "river_owner_cache_scenarios"
       },
       "observation_count": 2
+    },
+    {
+      "model": "gpt-6-luna-subs",
+      "average_quality_percent": "2.3%",
+      "average_goal_achieved_percent": "36.4%",
+      "quality_rate": {
+        "numerator": 1,
+        "denominator": 44
+      },
+      "goal_rate": {
+        "numerator": 4,
+        "denominator": 11
+      },
+      "average_full_run_estimate": null,
+      "canonical_model": "gpt-6-luna",
+      "access_mode": "subscription",
+      "observation_count": 1
     },
     {
       "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
@@ -1245,5 +1347,9 @@
   "openai_subscription_provenance": {
     "packet": "OPENAI_SUBSCRIPTIONS.json",
     "sha256": "5a44bd391e13317719b5fa8454711b1838aed9e347558d81bb510655332d2c15"
+  },
+  "openai_subscription_same44_fleet_provenance": {
+    "packet": "OPENAI_SUBSCRIPTIONS_SAME44_FLEET.json",
+    "sha256": "e1bb5883135b616152b61025794238b07e9becd417fd0a4f46092dcece126323"
   }
 }

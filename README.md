@@ -1,6 +1,6 @@
 # OperateBench model results
 
-A static, offline results preview for 38 exact model IDs, shown as 39 entries because GPT-6.2 Sol has separate API and subscription observations. Each row shows strict quality, tasks solved (goal achievement), and a full-run cost estimate where available. Fable 5.2 selects one whole best-quality observation of two; fifteen entries use one observation; the remaining entries use two-observation means. A single horizontal bar overlays strict quality in mint and goal achievement in blue on a common 0–100% scale. Goal achievement includes strict-quality cases; the rates are not added.
+A static, offline results preview for 38 exact model IDs. The baseline has 39 entries because GPT-6.2 Sol has separate API and subscription observations; enabling a complete, approved six-model subscription packet would yield 45 entries for the same 38 IDs. Each row shows strict quality, tasks solved (goal achievement), and a full-run cost estimate where available. Fable 5.2 selects one whole best-quality observation of two. A single horizontal bar overlays strict quality in mint and goal achievement in blue on a common 0–100% scale. Goal achievement includes strict-quality cases; the rates are not added.
 
 For entries other than Fable 5.2, each metric is the unweighted arithmetic mean of one or two original per-observation rates, calculated with exact rational arithmetic. It is not a pooled rate. Rows sort by exact quality rate descending, exact goal achievement rate descending, case-insensitive row label ascending, then exact row label ascending. Display percentages round to one decimal place. The original 21 models retain their two-rate means; the six earlier additional models and both OpenAI 6.2 API entries have one observation each. Heterogeneous runtime/evaluator versions and provider settings make these descriptive observations, not a controlled ranking.
 
@@ -35,7 +35,7 @@ Original OperateBench results are owned by Prospire Technologies Ltd. The pinned
 The approved NOVEMBER_20261105.json preserves both claude-sonnet-5-5 observations
 from public source revision 213d672ddaa8ec296c6b0bbe7b9c8e01785e020e
 (https://github.com/DwellyOrg/OperateBench/tree/213d672ddaa8ec296c6b0bbe7b9c8e01785e020e).
-The 39 entries comprise 23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection.
+The baseline comprises 23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection. With the six-model subscription packet enabled, 21 entries use one observation; the other counts are unchanged.
 Sonnet means are strict quality 39/88, goal achievement 81/88 and USD 20.309033
 per 44-case observation, using complete reported usage at official current tariffs.
 Stand-alone diagnostics are excluded from row costs and quality. These are
@@ -65,8 +65,8 @@ cache-TTL pricing on complete reported token usage; additional fees are unknown.
 These estimates are not invoices. The results have no independent human or
 official benchmark validation.
 
-The seven historical OpenAI API rows use `-API` labels. The separate `-subs`
-entry comes from the pinned [subscription aggregate](source/OPENAI_SUBSCRIPTIONS.json).
+The seven historical OpenAI API rows use `-API` labels. The historical `-subs`
+entry comes from the pinned [GPT-6.2 Sol subscription aggregate](source/OPENAI_SUBSCRIPTIONS.json).
 On November 28, 2026, `gpt-6.2-sol-subs` scored all 44 cases, with strict quality
 18/44, goal achievement 43/44, and 1,088 canonical decisions. The Codex
 subscription route used a JSON decision envelope rather than native function
@@ -74,8 +74,10 @@ calling; low reasoning and Standard service tier were requested. Per-run USD
 is unavailable, not zero. In `MODEL_AVERAGES.json`, `model` is the row label;
 the split entries also include `canonical_model` and `access_mode`. The API
 cost objects, original aggregate downloads and observations retain their
-canonical model IDs and original values. No subscription row appears until its
-full 44-case aggregate is approved and pinned.
+canonical model IDs and original values. The six additional `-subs` entries
+appear only when the complete, approved packet is pinned. Those observations
+requested the default service tier with low reasoning and used the Codex JSON
+decision envelope, not native function calling. Per-run USD remains unavailable.
 
 The approved `GEMINI_4_HYDROGEN.json` and `GEMINI_4_NEON.json` each record
 one observation of the same 44 cases using public evaluated source revision

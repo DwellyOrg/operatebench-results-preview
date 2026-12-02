@@ -59,7 +59,8 @@ class DetailsParser(HTMLParser):
         if self.in_summary: self.summary += data
 
 
-@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None)
+@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None,
+                load_subscription_fleet=lambda: None)
 class FiveIntakeTests(unittest.TestCase):
     def test_approved_five_packets(self):
         expected = {

@@ -377,15 +377,18 @@ OPENAI_API_MODELS = frozenset(('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'g
                             'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'))
 SUBSCRIPTIONS_FILE = 'OPENAI_SUBSCRIPTIONS.json'
 SUBSCRIPTIONS_DIGEST = '5a44bd391e13317719b5fa8454711b1838aed9e347558d81bb510655332d2c15'
+SUBSCRIPTION_FLEET_FILE = 'OPENAI_SUBSCRIPTIONS_SAME44_FLEET.json'
+SUBSCRIPTION_FLEET_DIGEST = 'e1bb5883135b616152b61025794238b07e9becd417fd0a4f46092dcece126323'
+SUBSCRIPTION_FLEET_MODELS = OPENAI_API_MODELS - {'gpt-6.2-sol'}
 SUBSCRIPTIONS_METHOD = 'Each subscription entry uses one observation, separate from API results.'
 NON_SUBSCRIPTIONS_SCOPE = SUBSCRIPTIONS_METHOD + ' For non-subscription entries: '
-SUBSCRIPTIONS_NOTE = ('Subscription results are separate observations on the same 44 cases via the OpenAI Codex '
+SUBSCRIPTIONS_NOTE = ('{scope} on the same 44 cases via the OpenAI Codex '
     'subscription route. Low reasoning and Standard service tier were requested. Decisions used a Codex JSON '
     'envelope, not native function calling. Subscription observations have no per-run USD estimate; '
     'this does not mean the runs were free.')
 
 
-def parse_subscriptions(raw, digest):
+def parse_subscriptions(raw, digest, *, tier='standard', roster=frozenset({'gpt-6.2-sol'})):
     if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
         raise ValueError('Subscription packet requires an approved byte pin')
     if sha256(raw).hexdigest() != digest:
@@ -393,7 +396,7 @@ def parse_subscriptions(raw, digest):
     packet = json.loads(raw, object_pairs_hook=unique_fields)
     literals = dict(schema_version=1, route='openai-codex', access_mode='subscription',
         decision_format='codex-json-envelope', requested_reasoning='low',
-        requested_service_tier='standard', case_set='same-44-cases')
+        requested_service_tier=tier, case_set='same-44-cases')
     if (type(packet) is not dict or set(packet) != set(literals) | {'observations'}
             or any(type(packet[k]) is not type(v) or packet[k] != v for k, v in literals.items())
             or type(packet['observations']) is not list or not packet['observations']):
@@ -412,17 +415,40 @@ def parse_subscriptions(raw, digest):
             raise ValueError('Invalid subscription observation or coverage')
         date.fromisoformat(obs['date'])
         seen.add(obs['model'])
+    if seen != roster:
+        raise ValueError('Invalid subscription roster')
     return packet
 
 
-def load_subscriptions():
+def load_subscription_packet(filename, *, fleet):
+    pin = SUBSCRIPTION_FLEET_DIGEST if fleet else SUBSCRIPTIONS_DIGEST
     try:
-        raw = (ROOT / 'source' / SUBSCRIPTIONS_FILE).read_bytes()
+        raw = (ROOT / 'source' / filename).read_bytes()
     except FileNotFoundError as e:
-        if SUBSCRIPTIONS_DIGEST is None:
+        if pin is None:
             return None
         raise ValueError('Approved subscription packet missing') from e
-    return parse_subscriptions(raw, SUBSCRIPTIONS_DIGEST), raw
+    if fleet:
+        return parse_subscriptions(raw, pin, tier='default', roster=SUBSCRIPTION_FLEET_MODELS), raw
+    return parse_subscriptions(raw, pin), raw
+
+
+def load_subscriptions():
+    return load_subscription_packet(SUBSCRIPTIONS_FILE, fleet=False)
+
+
+def load_subscription_fleet():
+    return load_subscription_packet(SUBSCRIPTION_FLEET_FILE, fleet=True)
+
+
+def join_subscriptions(historical, fleet):
+    if not fleet:
+        return historical
+    first = historical.get('observations', [])
+    second = fleet['observations']
+    if {o['model'] for o in first} & {o['model'] for o in second}:
+        raise ValueError('Duplicate subscription model across packets')
+    return {'observations': first + second, 'historical': bool(historical), 'fleet': True}
 
 
 # Approved packets require individual byte pins; other models remain inactive.
@@ -851,7 +877,8 @@ def five_cost_scope(packets):
 def render(rows=None, *, subscriptions=None):
     if subscriptions is None:
         loaded = load_subscriptions()
-        subscriptions = loaded[0] if loaded is not None else {}
+        load_fleet = load_subscription_fleet()
+        subscriptions = join_subscriptions(loaded[0] if loaded else {}, load_fleet[0] if load_fleet else {})
     rows = average_rows(rows)
     costs = load_costs(r.model for r in rows)
     packet = load_selected_six()
@@ -950,9 +977,16 @@ def render(rows=None, *, subscriptions=None):
                 source = 'public base revision'
                 refs += ' · evaluated with a separate provider adapter overlay'
             template = template.replace('<footer>', '<footer><p><a href="./' + FIVE_FILES[new['model']] + '">' + escape(new['model']) + ' observation aggregates (JSON)</a> · <a href="' + UPSTREAM + '/tree/' + new['source_revision'] + '">' + source + ' for ' + escape(new['model']) + '</a>' + refs + '</p>')
-    if subscriptions:
-        template = template.replace('<footer>', '<footer><p>' + SUBSCRIPTIONS_NOTE +
+    if subscriptions and subscriptions.get('historical', True):
+        scope = ('The GPT-6.2 Sol subscription result is a separate observation' if subscriptions.get('fleet')
+                 else 'Subscription results are separate observations')
+        template = template.replace('<footer>', '<footer><p>' + SUBSCRIPTIONS_NOTE.format(scope=scope) +
             ' <a href="./' + SUBSCRIPTIONS_FILE + '">OpenAI subscription observation aggregates (JSON)</a></p>')
+    if subscriptions.get('fleet'):
+        template = template.replace('<footer>', '<footer><p>For the six additional OpenAI subscription observations, '
+            'the default service tier was requested with low reasoning. Decisions used a Codex JSON envelope, '
+            'not native function calling; no per-run USD estimate is available. <a href="./' +
+            SUBSCRIPTION_FLEET_FILE + '">OpenAI six-model subscription aggregates (JSON)</a></p>')
     chart = render_chart(report_rows(rows, subscriptions), costs, packet, fable, five)
     if openai62:
         for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',
@@ -1066,7 +1100,11 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
                 row['observation_count'] = 1
     if subscriptions:
         value['method'] = NON_SUBSCRIPTIONS_SCOPE + value['method']
-        value['openai_subscription_provenance'] = dict(packet=SUBSCRIPTIONS_FILE, sha256=SUBSCRIPTIONS_DIGEST)
+        if subscriptions.get('historical', True):
+            value['openai_subscription_provenance'] = dict(packet=SUBSCRIPTIONS_FILE, sha256=SUBSCRIPTIONS_DIGEST)
+        if subscriptions.get('fleet'):
+            value['openai_subscription_same44_fleet_provenance'] = dict(
+                packet=SUBSCRIPTION_FLEET_FILE, sha256=SUBSCRIPTION_FLEET_DIGEST)
     summaries = {r['model']: r for r in value['models']}
     value['models'] = []
     for row in report_rows(rows, subscriptions):
@@ -1111,6 +1149,8 @@ def outputs():
         costs = dict(costs, models=costs['models'] + [november_cost(new)])
     loaded = load_subscriptions()
     subscriptions, subscription_raw = loaded if loaded is not None else ({}, None)
+    fleet = load_subscription_fleet()
+    subscriptions = join_subscriptions(subscriptions, fleet[0] if fleet else {})
     files = {'index.html': render(subscriptions=subscriptions).encode(),
             'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five,
                                                  subscriptions=subscriptions),
@@ -1124,6 +1164,8 @@ def outputs():
             'AVERAGE_COSTS.json': (ROOT / 'source/AVERAGE_COSTS.json').read_bytes()}
     if subscription_raw is not None:
         files[SUBSCRIPTIONS_FILE] = subscription_raw
+    if fleet:
+        files[SUBSCRIPTION_FLEET_FILE] = fleet[1]
 
     if packet:
         raw = (ROOT / 'source' / SELECTED_SIX_FILE).read_bytes()
@@ -1163,15 +1205,16 @@ def main():
     args = parser.parse_args()
     files = outputs()
     site = ROOT / 'site'
+    stale_subscriptions = [name for name in (SUBSCRIPTIONS_FILE, SUBSCRIPTION_FLEET_FILE)
+                           if name not in files and ((site / name).exists() or (site / name).is_symlink())]
     if args.check:
         actual = {str(p.relative_to(site)) for p in site.rglob('*') if p.is_file()}
-        if actual != set(files) or any(not (site / name).exists() or (site / name).read_bytes() != data for name, data in files.items()):
+        if stale_subscriptions or actual != set(files) or any(not (site / name).exists() or (site / name).read_bytes() != data for name, data in files.items()):
             raise SystemExit('Generated site differs; run python3 tools/build.py')
         print(f'OK: pinned sources, model summaries and generated site match ({len(json.loads(files["MODEL_AVERAGES.json"])["models"])} entries).')
     else:
-        subscription_download = site / SUBSCRIPTIONS_FILE
-        if SUBSCRIPTIONS_FILE not in files and (subscription_download.exists() or subscription_download.is_symlink()):
-            raise SystemExit(f'Remove site/{SUBSCRIPTIONS_FILE} before rebuilding without subscriptions.')
+        if stale_subscriptions:
+            raise SystemExit(f'Remove site/{stale_subscriptions[0]} before rebuilding without subscriptions.')
         site.mkdir(exist_ok=True)
         for name, data in files.items():
             (site / name).write_bytes(data)

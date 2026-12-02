@@ -64,12 +64,14 @@ class ChartModelParser(HTMLParser):
 configured_five = build.load_five
 configured_api_models = build.OPENAI_API_MODELS
 configured_subscriptions = build.load_subscriptions
+configured_subscription_fleet = build.load_subscription_fleet
 
 @patch.object(build, 'load_carbon', new=lambda: None)
 # Historical intake assertions retain their exact original census and goldens.
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
-@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None)
+@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None,
+                load_subscription_fleet=lambda: None)
 class SelectedSixTests(unittest.TestCase):
     def test_public_chart_omits_scored_counts_preserves_metrics_and_order(self):
         html = build.render()
@@ -92,7 +94,8 @@ class SelectedSixTests(unittest.TestCase):
                 patch.object(build, 'load_openai62', new=configured_openai62), \
                 patch.object(build, 'load_five', new=configured_five), \
                 patch.multiple(build, OPENAI_API_MODELS=configured_api_models,
-                               load_subscriptions=configured_subscriptions):
+                               load_subscriptions=configured_subscriptions,
+                               load_subscription_fleet=configured_subscription_fleet):
             packet = build.load_selected_six()
             files = build.outputs()
             all_rows = json.loads(files['MODEL_AVERAGES.json'])['models']
@@ -101,7 +104,7 @@ class SelectedSixTests(unittest.TestCase):
                                 if r.get('access_mode') != 'subscription']
             added = {p['model'] for p in build.load_openai62()} | {p['model'] for p in build.load_five()}
             rows = [m for m in canonical_models if m not in added]
-            self.assertEqual(len(subs), 1)
+            self.assertEqual(len(subs), 7 if build.SUBSCRIPTION_FLEET_DIGEST else 1)
             self.assertEqual(len(all_rows), 30 + len(added) + len(subs))
             expected = {row.model for row in build.average_rows()}
             self.assertEqual(len(expected), 21)
@@ -264,7 +267,8 @@ class SelectedSixTests(unittest.TestCase):
 # Historical intake assertions retain their exact original census and goldens.
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
-@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None)
+@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None,
+                load_subscription_fleet=lambda: None)
 class ActualSelectedSixTests(unittest.TestCase):
     def test_accepted_actual_goldens(self):
         packet = build.load_selected_six()
@@ -354,7 +358,8 @@ class ActualSelectedSixTests(unittest.TestCase):
 # Historical intake assertions retain their exact original census and goldens.
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
-@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None)
+@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None,
+                load_subscription_fleet=lambda: None)
 class SelectedCostTests(unittest.TestCase):
     def test_combined_cost_note_scopes_legacy_and_names_incomplete_models(self):
         files = build.outputs()

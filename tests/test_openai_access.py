@@ -33,6 +33,7 @@ def fixture() -> dict:
                     scored=44, goal_completed=30, reliable=22, canonical_decisions=534)])
 
 
+@patch.object(build, 'load_subscription_fleet', new=lambda: None)
 class OpenAIAccessTests(unittest.TestCase):
     def test_api_labels_and_separate_audited_subscription_row(self):
         files = build.outputs()
@@ -154,7 +155,8 @@ class OpenAIAccessTests(unittest.TestCase):
             bad = dict(packet, observations=[dict(packet['observations'][0], **{key:value})])
             with self.subTest(row_key=key, value=value), self.assertRaises(ValueError):
                 build.parse_subscriptions(*encode(bad))
-        for bad in (dict(packet, observations=packet['observations'] * 2),
+        for bad in (dict(packet, observations=[dict(packet['observations'][0], model='gpt-6.2-astra')]),
+                    dict(packet, observations=packet['observations'] * 2),
                     dict(packet, observations=[{'model': 'gpt-6.2-sol'}])):
             with self.assertRaises(ValueError):
                 build.parse_subscriptions(*encode(bad))

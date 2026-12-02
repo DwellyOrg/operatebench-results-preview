@@ -84,7 +84,8 @@ def fixture():
 
 @patch.object(build, 'load_carbon', new=lambda: None)
 # Historical intake assertions retain their exact original census and goldens.
-@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None)
+@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None,
+                load_subscription_fleet=lambda: None)
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 class AverageTests(unittest.TestCase):

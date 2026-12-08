@@ -619,8 +619,6 @@ class Average:
 
     @property
     def label(self):
-        if self.model in OPENAI_API_MODELS:
-            return self.model + '-API'
         return self.model
 
 

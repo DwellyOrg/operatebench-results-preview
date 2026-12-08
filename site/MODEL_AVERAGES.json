@@ -4,7 +4,7 @@
   "cost_assumptions": "For gemini-4-hydrogen, gemini-4-neon, low thinking was requested; the served setting is not independently attested. gemini-4-hydrogen, gemini-4-neon: One observation on the same 44 cases. Low thinking requested on the native Google API. Estimated pre-tax USD from reported input, implicit cache and output tokens at published Standard rates; thinking is counted once within output. All attempts included. No paid grounding tools. Additional fees are unknown; this is not an invoice. muse-ember-1.0: One observation on the same 44 cases. Minimal reasoning requested on the native Meta Responses API. Conditional pre-tax estimate from reported input, cached input and output tokens at published Standard tariffs. The default service tier echo does not independently attest account billing mode. All 45 attempts included, including 52 responses from the retained unscored technical attempt. Reasoning is counted once within output. Additional fees and invoice totals are unknown. Technical correction used a linked later source revision with unchanged Core, instructions, evaluator and cases. ricursiveAI/Ripple-65B-Preview-NVFP4: One observation on the same 44 cases using native River generation and provider-default reasoning. Conditional conservative token estimate uses the published native sampling tariff captured on 19 November 2026: 1 USD per million input tokens and 3 USD per million output tokens. Cached input is not discounted because native scalar presence is indeterminate; separate reasoning usage is unavailable. Reported usage from all 51 retained attempts is included. The displayed lower bound applies to this conservative reported-usage estimate, not to actual charges or the invoice. Interrupted and excluded attempts retain unknown usage and liability; unknown reservation exposure is not added to observed cost. Full cost, fees and invoice remain unknown. Native responses do not independently attest returned model identity or reasoning mode. Every scored record was replayed with its original evaluator. Technical attempts retain both actual public source revisions. One observation is not a statistical performance estimate. moonshotai/Kimi-K3.1-Pro: One observation on the same 44 cases with reasoning off. Reported token estimate uses River published input and output prices captured on 19 November 2026. All reported cached input and reasoning output counters were zero. The observed amount includes retained usage from all 89 attempts and is a lower bound on the reported usage estimate, not an upper bound on total cost. The 41 unpriced rate limit responses and four interrupted attempts retain unknown usage and liability; one interrupted request has no journal reservation. Unknown reservation exposure is not added to observed cost. Additional fees and invoice are unknown. Results from one observation are not a statistical performance estimate. Later corrections used their original frozen source and evaluator. nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4: Pre-tax reported-usage estimate at River published inference rates: USD 0.07 ordinary input, USD 0.024 cached input and USD 0.37 output per million tokens. All original cases and their recorded requests are included. Additional fees and the invoice are unknown. Reasoning was requested off; the served setting was not independently attested. OpenAI 6.2 costs estimate known recorded token usage at Standard and cache-TTL rates for one 44-case observation with declared technical-recovery inclusion. Missing usage remains unknown; no extrapolation is applied. These are estimates, not invoices. gpt-6.2-astra: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 1.7911276 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. gpt-6.2-sol: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 0.4501136 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. Carbon costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. Fable costs use the selected best-quality observation’s reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. November costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. The original 21 retain historical campaign tariffs and River owner scenarios, including known retries. Some estimates have incomplete recorded usage. The six additional estimates use official current API rates as of 2026-10-30; gpt-6.1-terra covers complete recorded usage. claude-haiku-5-5, mistral-large-4, grok-4.7, GLM-5.3, moonshotai/Kimi-K3 cover retained recorded usage only; missing usage is excluded. All costs are estimates, not invoices. For the original 21 only: River uses owner-selected $0.12/$0.01/$0.50 per million input/cached-input/output tokens; ranges compare hypothetical all-cached versus no-cache usage. Other estimates retain campaign tariffs.",
   "models": [
     {
-      "model": "gpt-6.2-sol-API",
+      "model": "gpt-6.2-sol",
       "average_quality_percent": "97.7%",
       "average_goal_achieved_percent": "97.7%",
       "quality_rate": {
@@ -48,7 +48,7 @@
       "observation_count": 2
     },
     {
-      "model": "gpt-6-astra-API",
+      "model": "gpt-6-astra",
       "average_quality_percent": "96.6%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -92,7 +92,7 @@
       "observation_count": 2
     },
     {
-      "model": "gpt-6.1-sol-API",
+      "model": "gpt-6.1-sol",
       "average_quality_percent": "95.5%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -115,7 +115,7 @@
       "access_mode": "api"
     },
     {
-      "model": "gpt-6.2-astra-API",
+      "model": "gpt-6.2-astra",
       "average_quality_percent": "95.5%",
       "average_goal_achieved_percent": "97.7%",
       "quality_rate": {
@@ -159,7 +159,7 @@
       "observation_count": 1
     },
     {
-      "model": "gpt-6.1-terra-API",
+      "model": "gpt-6.1-terra",
       "average_quality_percent": "86.4%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -290,7 +290,7 @@
       "observation_count": 2
     },
     {
-      "model": "gpt-6-sol-API",
+      "model": "gpt-6-sol",
       "average_quality_percent": "44.3%",
       "average_goal_achieved_percent": "89.8%",
       "quality_rate": {
@@ -607,7 +607,7 @@
       "observation_count": 1
     },
     {
-      "model": "gpt-6-luna-API",
+      "model": "gpt-6-luna",
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "21.5%",
       "quality_rate": {

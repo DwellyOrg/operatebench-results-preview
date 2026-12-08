@@ -26,12 +26,12 @@ class OpenAIAccessTests(unittest.TestCase):
         other = [r for r in rows if 'access_mode' not in r]
         self.assertEqual(len(api), 7)
         self.assertEqual({(r['model'], r['canonical_model']) for r in api},
-                         {(m + '-API', m) for m in API_MODELS})
+                         {(m, m) for m in API_MODELS})
         self.assertEqual(len(other), 31)
         self.assertEqual(len(rows), 38)
         # Independent pin of every retained row object, in the original API order.
         self.assertEqual(encode_canonical(rows),
-                         '7d41840a3f2323033a03bdc59107131e3f3933ed6829159ff5f7502b6a5a998d')
+                         '82a49577cdd56ab0faa40e99c284ee744f25b2cf5aa2359a8786d3b0406e847f')
         self.assertEqual(rows, sorted(rows, key=lambda r: (-Fraction(**r['quality_rate']),
             -Fraction(**r['goal_rate']), r['model'].casefold(), r['model'])))
         # Retain the pre-access-label golden for the complete API report/provenance.
@@ -46,6 +46,26 @@ class OpenAIAccessTests(unittest.TestCase):
         self.assertEqual(doc.models, [r['model'] for r in rows])
         self.assertIn('38 models · sorted by quality', page)
         chart = page.split('<ol class="chart">', 1)[1].split('</ol>', 1)[0].split('<li class="chart-row">')
-        sol_api = next(s for s in chart if '<code>gpt-6.2-sol-API</code>' in s)
+        sol_api = next(s for s in chart if '<code>gpt-6.2-sol</code>' in s)
         for text in ('97.7%', '$9.58'):
             self.assertIn(text, sol_api)
+
+    def test_only_seven_display_strings_change_from_published_api_rows(self):
+        rows = json.loads(build.outputs()['MODEL_AVERAGES.json'])['models']
+        self.assertEqual(len(rows), 38)
+        self.assertEqual(len({r['model'] for r in rows}), 38)
+        self.assertEqual(len({r.get('canonical_model', r['model']) for r in rows}), 38)
+        original = copy.deepcopy(rows)
+        changed = []
+        for row in original:
+            if row.get('canonical_model') in API_MODELS:
+                self.assertEqual(row['access_mode'], 'api')
+                self.assertEqual(row['model'], row['canonical_model'])
+                changed.append(row['canonical_model'])
+                row['model'] += '-API'
+        self.assertEqual(set(changed), API_MODELS)
+        self.assertEqual(len(changed), 7)
+        # Restore only the old labels: every other field and row position must
+        # match the independent golden from the API-only publication.
+        self.assertEqual(encode_canonical(original),
+                         '7d41840a3f2323033a03bdc59107131e3f3933ed6829159ff5f7502b6a5a998d')

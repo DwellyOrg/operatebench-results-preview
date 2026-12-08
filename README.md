@@ -65,7 +65,7 @@ cache-TTL pricing on complete reported token usage; additional fees are unknown.
 These estimates are not invoices. The results have no independent human or
 official benchmark validation.
 
-The seven historical OpenAI API rows retain their `-API` labels. In
+The seven OpenAI API rows use their canonical model IDs as display labels. In
 `MODEL_AVERAGES.json`, `model` is the row label; these entries also include
 `canonical_model` and `access_mode`. API cost objects, original aggregate
 downloads and observations retain their canonical model IDs and original values.

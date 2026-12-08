@@ -1,5 +1,6 @@
 """Current publication contains API observations only, for every provider."""
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -29,6 +30,51 @@ class APIOnlyTests(unittest.TestCase):
                 self.assertIsNone(pattern.search(raw))
         for name in ('README.md', 'NOTICE'):
             self.assertIsNone(pattern.search((build.ROOT / name).read_bytes()), name)
+
+    def test_nonregular_expected_outputs_are_rejected_before_any_output_io(self):
+        files = build.outputs()
+        name = list(files)[-1]  # A late entry must be checked before earlier output I/O.
+        for kind in ('directory-symlink', 'dangling-symlink', 'file-symlink', 'directory', 'fifo'):
+            for args in (('--check',), ()):
+                with self.subTest(kind=kind, args=args), TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    site = root / 'site'
+                    site.mkdir()
+                    for output, raw in files.items():
+                        (site / output).write_bytes(raw)
+                    external = root / 'external-file'
+                    external.write_bytes(b'External target must not change.\n')
+                    external_before = external.read_bytes()
+                    external_directory = root / 'external-directory'
+                    external_directory.mkdir()
+                    missing = root / 'missing-target'
+                    entry = site / name
+                    entry.unlink()
+                    if kind == 'directory-symlink':
+                        entry.symlink_to(external_directory, target_is_directory=True)
+                    elif kind == 'dangling-symlink':
+                        entry.symlink_to(missing)
+                    elif kind == 'file-symlink':
+                        entry.symlink_to(external)
+                    elif kind == 'directory':
+                        entry.mkdir()
+                    else:
+                        os.mkfifo(entry)
+                    before = entry.lstat()
+                    with patch.object(build, 'ROOT', root), \
+                         patch.object(build, 'outputs', return_value=files), \
+                         patch('sys.argv', ['build.py', *args]), \
+                         patch.object(Path, 'read_bytes', side_effect=AssertionError('Output read before refusal')), \
+                         patch.object(Path, 'write_bytes', side_effect=AssertionError('Output write before refusal')):
+                        with self.assertRaisesRegex(SystemExit, 'Remove non-regular generated entries before rebuilding: ' + re.escape(name)):
+                            build.main()
+                    self.assertEqual(entry.lstat(), before)
+                    self.assertEqual(external.read_bytes(), external_before)
+                    self.assertEqual(list(external_directory.iterdir()), [])
+                    self.assertFalse(missing.exists())
+                    for output, raw in files.items():
+                        if output != name:
+                            self.assertEqual((site / output).read_bytes(), raw)
 
     def test_removed_downloads_require_explicit_cleanup_before_any_write(self):
         with TemporaryDirectory() as directory:

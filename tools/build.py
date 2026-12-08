@@ -10,6 +10,7 @@ from hashlib import sha256
 from html import escape
 from pathlib import Path
 import re
+import stat
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA = '963c6b265c71a632d9b333b01e0edcb21685d9e3'
@@ -1081,6 +1082,16 @@ def main():
     args = parser.parse_args()
     files = outputs()
     site = ROOT / 'site'
+    nonregular = []
+    for name in files:
+        try:
+            mode = (site / name).lstat().st_mode
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISREG(mode):
+            nonregular.append(name)
+    if nonregular:
+        raise SystemExit('Remove non-regular generated entries before rebuilding: ' + ', '.join(sorted(nonregular)))
     actual = {str(p.relative_to(site)) for p in site.rglob('*') if p.is_file() or p.is_symlink()}
     stale = sorted(actual - set(files))
     if args.check:

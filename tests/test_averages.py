@@ -84,8 +84,7 @@ def fixture():
 
 @patch.object(build, 'load_carbon', new=lambda: None)
 # Historical intake assertions retain their exact original census and goldens.
-@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None,
-                load_subscription_fleet=lambda: None)
+@patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 class AverageTests(unittest.TestCase):
@@ -226,7 +225,7 @@ class AverageTests(unittest.TestCase):
                          {r['model']:r for r in costs['models']})
         html = outputs['index.html'].decode()
         notice = (build.ROOT/'NOTICE').read_text()
-        for text in ('39 summary rows (23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json',
+        for text in ('38 API summary rows (23 two-observation means, fourteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json',
                      'source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.',
                      'These data and the site results content are CC BY 4.0, owned by',
                      'Prospire Technologies Ltd.',

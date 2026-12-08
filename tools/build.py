@@ -730,7 +730,6 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
         if row.model in incomplete_five:
             low = Decimal(by_model[row.model]['mean_cost_low_usd'])
             cost = f'${low.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
-            cost = '<span aria-label="at least ' + cost + ', recorded usage subtotal">≥ ' + cost + '</span>'
         bars.append('<li class="chart-row"><div class="chart-model">'
             f'<span class="chart-rank" aria-hidden="true">{rank:02d}</span>'
             + label + '</div>'
@@ -763,8 +762,6 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
             '<span>Quality ↓</span><span>Tasks solved</span><span>Est. run cost</span></div>'
             '<ol class="chart">' + ''.join(bars) + '</ol></figure>')
 
-    if incomplete_five:
-        chart = chart.replace('</ol></figure>', '</ol><p>≥ marks a recorded-usage subtotal; total cost is unknown.</p></figure>')
     return chart
 
 

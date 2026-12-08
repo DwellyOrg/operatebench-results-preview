@@ -89,9 +89,9 @@ class FiveIntakeTests(unittest.TestCase):
             self.assertEqual(row['average_full_run_estimate']['mean_cost_high_usd'], cost)
             self.assertIn(model + ' observation aggregates (JSON)', files['index.html'].decode())
         page = files['index.html'].decode()
-        self.assertIn('aria-label="at least $50.04, recorded usage subtotal">≥ $50.04', page)
-        self.assertIn('aria-label="at least $203.81, recorded usage subtotal">≥ $203.81', page)
-        self.assertIn('≥ marks a recorded-usage subtotal; total cost is unknown.', page.split('<details', 1)[0])
+        self.assertIn('<strong>$50.04</strong>', page)
+        self.assertIn('<strong>$203.81</strong>', page)
+        self.assertNotIn('≥', page)
         self.assertIn('served setting is not independently attested', data['cost_assumptions'])
         ember = next(p for p in data['five_provenance'] if p['model'] == 'muse-ember-1.0')
         self.assertEqual(ember['additional_source_revisions'], ['9e7464c1924432787c8ba8582cde42aa5d058d20'])
@@ -145,7 +145,7 @@ class FiveIntakeTests(unittest.TestCase):
                 with self.subTest(flags=flags, ripple=enabled), patch.object(build, 'load_five', return_value=active):
                     page = build.render()
                     self.assertIn(f'{32 + len(active)} models · sorted by quality', page)
-                    self.assertEqual('≥ $50.04' in page, enabled)
+                    self.assertEqual('<strong>$50.04</strong>' in page, enabled)
                     if enabled:
                         for revision in [ripple['source_revision']] + ripple['additional_source_revisions']:
                             self.assertIn(build.UPSTREAM + '/tree/' + revision, page)
@@ -184,8 +184,9 @@ class FiveIntakeTests(unittest.TestCase):
                    incomplete_usage=True)
         with patch.object(build, 'load_five', return_value=[packet]):
             page = build.render()
-        self.assertIn('aria-label="at least $12.34, recorded usage subtotal">≥ $12.34', page)
-        self.assertIn('≥ marks a recorded-usage subtotal; total cost is unknown.', page)
+        self.assertIn('<strong>$12.34</strong>', page)
+        self.assertNotIn('≥', page)
+        self.assertNotIn('aria-label="at least ', page)
         obs['incomplete_usage'] = False
         with patch.object(build, 'load_five', return_value=[packet]):
             page = build.render()
@@ -205,8 +206,8 @@ class FiveIntakeTests(unittest.TestCase):
                 build.parse_five(*encode(packet), model)
                 with patch.object(build, 'load_five', return_value=[packet]):
                     page = build.render()
-                self.assertIn('aria-label="at least ' + expected +
-                              ', recorded usage subtotal">≥ ' + expected, page)
+                self.assertIn('<strong>' + expected + '</strong>', page)
+                self.assertNotIn('≥', page)
         obs.update(estimated_cost_low_usd='1.119', estimated_cost_high_usd='12.345',
                    incomplete_usage=False)
         build.parse_five(*encode(packet), model)

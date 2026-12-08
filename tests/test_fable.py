@@ -24,8 +24,7 @@ def fixture():
 # Historical intake assertions retain their exact original census and goldens.
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
-@patch.multiple(build, OPENAI_API_MODELS=frozenset(), load_subscriptions=lambda: None,
-                load_subscription_fleet=lambda: None)
+@patch.object(build, 'OPENAI_API_MODELS', frozenset())
 class FableTests(unittest.TestCase):
     def test_closed_schema(self):
         self.assertEqual(build.parse_fable(*encode(fixture())), fixture())

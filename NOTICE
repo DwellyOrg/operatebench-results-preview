@@ -15,8 +15,7 @@ source/REPEAT_20261024.json and its generated site/ copy; owner-held audit,
 no public run commit. Costs not reported in this unchanged repeat snapshot;
 historical figures unchanged.
 
-Baseline (without the six-model subscription packet):
-39 summary rows (23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
+38 API summary rows (23 two-observation means, fourteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
 the historical and repeat observations with newly owner-authorized cost
 aggregates in source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.
 Six additional owner-authorized sanitized observations are preserved in
@@ -64,13 +63,8 @@ fees are unknown. Estimates are not invoices. These results are CC BY 4.0,
 owned by Prospire Technologies Ltd. No independent human or official benchmark
 validation is claimed.
 
-The pinned source/OPENAI_SUBSCRIPTIONS.json and its site/ copy contain the
-separate GPT-6.2 Sol subscription observation. The seven existing OpenAI API
-rows retain their original aggregates and costs. When the approved six-model
-subscription packet is pinned, it adds six single-observation entries (45
-entries for the same 38 model IDs, with 21 single-observation entries total).
-Subscription entries have no per-run USD estimate. Data are CC BY 4.0, owned
-by Prospire Technologies Ltd.
+The seven existing OpenAI API rows retain their original labels, aggregates
+and costs. API results from all represented providers are preserved.
 
 The approved `GEMINI_4_HYDROGEN.json` and `GEMINI_4_NEON.json` each record
 one observation of the same 44 cases using public evaluated source revision

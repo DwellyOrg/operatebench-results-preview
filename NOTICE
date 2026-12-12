@@ -69,7 +69,9 @@ and costs. API results from all represented providers are preserved.
 GPT-6.3 Astra is the eighth OpenAI API row. The sanitized aggregate in
 source/GPT_6_3_ASTRA.json and its site copy records one Same44 observation:
 43/44 strict and 43/44 goals, with all 44 scored. The run used a separate
-provider adapter overlay on the stated public base. Cost is unavailable.
+provider adapter overlay on the stated public base. The $35.48 pre-tax estimate
+uses complete reported usage at OpenAI Standard short-context token rates for
+all run attempts, excluding separate diagnostics. Estimates are not invoices.
 The result is owned by Prospire Technologies Ltd. and licensed CC BY 4.0.
 
 The approved `GEMINI_4_HYDROGEN.json` and `GEMINI_4_NEON.json` each record

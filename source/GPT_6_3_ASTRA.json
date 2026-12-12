@@ -21,5 +21,10 @@
       "reliable": 43
     }
   ],
-  "cost": null
+  "cost": {
+    "basis": "complete_reported_usage_at_applicable_tariff",
+    "currency": "USD",
+    "scope": "all_run_attempts",
+    "estimated_usd": "35.48"
+  }
 }

@@ -209,9 +209,9 @@ class AverageTests(unittest.TestCase):
                          {r['model']:r for r in costs['models']})
         html = outputs['index.html'].decode()
         notice = (build.ROOT/'NOTICE').read_text()
-        count = 38 + int(build.ASTRA63_DIGEST is not None)
-        singles = 'fifteen' if count == 39 else 'fourteen'
-        for text in (f'{count} API summary rows (24 two-observation means and {singles} single-observation rates): site/MODEL_AVERAGES.json',
+        for text in ('site/MODEL_AVERAGES.json contains 38 API summary rows (24 two-observation means\n'
+                     'and fourteen single-observation rates) plus one single-observation GPT-6.3 Astra\n'
+                     'row when its aggregate is approved for publication.',
                      'source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.',
                      'These data and the site results content are CC BY 4.0, owned by',
                      'Prospire Technologies Ltd.',

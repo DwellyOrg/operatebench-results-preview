@@ -332,7 +332,10 @@ NOVEMBER_COST_SCOPE = ('November costs average reported-usage estimates for one 
 FABLE_FILE = 'ANTHROPIC_52_20261110.json'
 FABLE_DIGEST = '63d2878395c0030cd20cb30d1de46e820c49509074638f70db7ebe775290b515'
 FABLE_MODEL = 'claude-fable-5-2'
-FABLE_COST_SCOPE = NOVEMBER_COST_SCOPE.replace('November', 'Fable')
+FABLE_COST_SCOPE = ('Fable headline cost is the arithmetic mean of the reported-usage cost estimates from '
+    'two 44-case observations (observation-1 and observation-2), expressed per run at official current tariffs. '
+    'Separate protocol and SDK canaries are excluded from costs and quality; missing usage is excluded. '
+    'These are estimates, not invoices. ')
 
 
 # Approved two-observation aggregate; preserve the original packet bytes.
@@ -686,8 +689,20 @@ def november_cost(packet):
     return result
 
 
+COVERAGE_FIELDS = ('assigned', 'scored', 'excluded', 'aborted')
+
+
 def selected_averages(packet):
-    return [observation_average(m['model'], [dict(m, id='observation-1')]) for m in packet['models']]
+    before = {m['model']: m for m in packet['provenance']['models']} if packet['schema_version'] == 2 else {}
+    rows = []
+    for model in packet['models']:
+        name = model['model']
+        observation: dict = dict(model, id='observation-1')
+        if name in before:
+            observation['original_coverage'] = dict(assigned=model['assigned'], **{
+                k: before[name][f'original_{k}'] for k in COVERAGE_FIELDS[1:]})
+        rows.append(observation_average(name, [observation]))
+    return rows
 
 
 def latest_rows():
@@ -845,7 +860,13 @@ def money(row):
     return f'${value:.2f}'
 
 
-COVERAGE_FIELDS = ('assigned', 'scored', 'excluded', 'aborted')
+def coverage_text(observation):
+    assigned, scored, excluded, aborted = (observation.get(k) for k in COVERAGE_FIELDS)
+    coverage = (f'{scored}/{assigned} scored' if scored is not None and assigned is not None else
+                f'{scored if scored is not None else "unknown"} scored; '
+                f'{assigned if assigned is not None else "unknown"} assigned')
+    return (f'{coverage}; {excluded if excluded is not None else "unknown"} excluded; '
+            f'{aborted if aborted is not None else "unknown"} aborted')
 
 
 def render_coverage(observations):
@@ -859,18 +880,21 @@ def render_coverage(observations):
         label += ' · Partial coverage'
     lines = []
     for o in observations:
-        assigned, scored, excluded, aborted = (o.get(k) for k in COVERAGE_FIELDS)
-        coverage = (f'{scored}/{assigned} scored' if scored is not None and assigned is not None else
-                    f'{scored if scored is not None else "unknown"} scored; '
-                    f'{assigned if assigned is not None else "unknown"} assigned')
-        lines.append(f'<p>{escape(o["id"])}: {coverage}; '
-                     f'{excluded if excluded is not None else "unknown"} excluded; '
-                     f'{aborted if aborted is not None else "unknown"} aborted</p>')
+        prefix = f'{escape(o["id"])}: '
+        if 'original_coverage' in o:
+            lines.append(f'<p>{prefix}Scoring coverage: {coverage_text(o)}<br>'
+                         f'Pre-correction coverage: {coverage_text(o["original_coverage"])}</p>')
+        else:
+            lines.append(f'<p>{prefix}{coverage_text(o)}</p>')
     return f'<details class="chart-coverage"><summary>{label}</summary>' + ''.join(lines) + '</details>'
 
 
 def cost_status(cost):
-    return 'unknown' if cost is None else 'partial' if cost['incomplete_usage'] else 'complete'
+    if cost is None:
+        return 'unknown'
+    if cost['pricing_basis'] == 'river_owner_cache_scenarios':
+        return 'scenario'
+    return 'partial' if cost['incomplete_usage'] else 'complete'
 
 
 RIPPLE_MODEL = 'ricursiveAI/Ripple-65B-Preview-NVFP4'
@@ -881,6 +905,15 @@ def render_cost(model, cost, use_partial_low):
     if status == 'unknown':
         return '<strong>Unavailable</strong>'
     amount = money(cost)
+    if status == 'scenario':
+        partial = cost['incomplete_usage']
+        low = Decimal(cost['mean_cost_low_usd']).quantize(Decimal('.01'),
+            rounding=ROUND_FLOOR if partial else ROUND_HALF_UP)
+        label = 'Scenario · Partial' if partial else 'Scenario'
+        missing = ' Full estimate unknown because recorded usage is incomplete.' if partial else ''
+        return (f'<strong>{amount}</strong><details class="cost-status"><summary>{label}</summary>'
+                f'<p>${low:.2f} all-cached; {amount} no-cache. These are hypothetical tariff scenarios, '
+                f'not bounds on charges.{missing}</p></details>')
     if status == 'complete':
         return f'<strong>{amount}</strong><span class="cost-status">Complete</span>'
     if use_partial_low:
@@ -888,8 +921,6 @@ def render_cost(model, cost, use_partial_low):
         amount = f'${low:.2f}'
     if model == RIPPLE_MODEL:
         detail = f'{amount} is a lower bound on the conditional reported-usage estimate, not the invoice. Full estimate and fees are unknown.'
-    elif cost['pricing_basis'] == 'river_owner_cache_scenarios':
-        detail = f'{amount} is a tariff scenario on retained usage, not a bound on charges. Full estimate unknown.'
     else:
         detail = f'{amount} on retained usage; full estimate unknown.'
     return (f'<strong>{amount}</strong><details class="cost-status"><summary>Partial</summary>'
@@ -987,7 +1018,9 @@ def _render(rows, costs, packet, november, fable, carbon, openai62, five, astra6
         disclosure = 'Compliance 0.3.0 applies to the selected-six observations; historical grades remain frozen. '
         if packet['schema_version'] == 2:
             disclosure += ('Corrected technical attempts replace only excluded or aborted original cells within the same observation; '
-                           'source revisions and admission registry mappings differ across original and correction attempts. ')
+                           'source revisions and admission registry mappings differ across original and correction attempts. '
+                           'Scoring coverage includes admitted technical corrections where applicable. '
+                           f'See <a href="./{SELECTED_SIX_FILE}">selected-six provenance</a> for pre-correction coverage. ')
         template = template.replace('Original reported grades', disclosure + 'Original reported grades')
         template = template.replace('cost aggregates</a>,', 'cost aggregates</a> and <a href="./' + SELECTED_SIX_FILE + '">additional model aggregates</a>,')
     if packet:
@@ -1067,13 +1100,16 @@ def cost_summary(row, cost):
     filename, digest = estimates.get(model, ('AVERAGE_COSTS.json', COST_DIGEST))
     status = cost_status(cost)
     ids = [o['id'] for o in row.observations] if cost is not None else []
-    scope = ('conditional_reported_usage_lower_bound' if model == RIPPLE_MODEL else
-             'retained_usage_tariff_scenarios' if cost and cost['pricing_basis'] == 'river_owner_cache_scenarios' else
+    scope = ('retained_usage_tariff_scenarios' if status == 'scenario' else
+             'conditional_reported_usage_lower_bound' if model == RIPPLE_MODEL else
              'retained_usage' if status == 'partial' else
              'complete_reported_usage' if status == 'complete' else None)
-    return dict(status=status, estimate_scope=scope, source=dict(packet=filename, sha256=digest),
+    summary = dict(status=status, estimate_scope=scope, source=dict(packet=filename, sha256=digest),
         aggregation_method='arithmetic_mean_per_observation' if cost is not None else None,
         observation_ids=ids, observation_count=len(ids))
+    if status == 'scenario' and cost is not None:
+        summary['usage_status'] = 'partial' if cost['incomplete_usage'] else 'complete'
+    return summary
 
 
 def summary_row(row, cost) -> dict:
@@ -1087,7 +1123,8 @@ def summary_row(row, cost) -> dict:
         average_full_run_estimate=cost, cost_summary=cost_summary(row, cost),
         observation_count=len(row.observations),
         observations=[{**{k: o.get(k) for k in ('id', *COVERAGE_FIELDS, 'goal_completed', 'reliable')},
-                       **{k: o[k] for k in ('estimated_cost_low_usd', 'estimated_cost_high_usd', 'incomplete_usage') if k in o}}
+                       **{k: o[k] for k in ('estimated_cost_low_usd', 'estimated_cost_high_usd', 'incomplete_usage',
+                                           'original_coverage') if k in o}}
                       for o in row.observations])
 
 
@@ -1100,7 +1137,9 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
     if packet:
         value['cost_assumptions'] = SELECTED_COST_SCOPE + costs['assumptions']
         if packet['schema_version'] == 2:
-            value['method'] += ' Technical corrections replace only excluded or aborted cells within an observation.'
+            value['method'] += (' Technical corrections replace only excluded or aborted cells within an observation. '
+                'Observation counts describe scoring coverage, including admitted technical corrections where applicable. '
+                'See original_coverage and selected_six_provenance for pre-correction counts where available.')
         value['selected_six_cost_provenance'] = dict(packet=SELECTED_COST_FILE, sha256=SELECTED_COST_DIGEST)
         value['selected_six_provenance'] = dict(packet=SELECTED_SIX_FILE, sha256=SELECTED_SIX_DIGEST,
             **{k: v for k, v in packet.items() if k != 'models'})

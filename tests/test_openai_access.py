@@ -46,7 +46,11 @@ class OpenAIAccessTests(unittest.TestCase):
                               'Fable 5.2 instead uses one whole best-quality observation of two, ordered by exact '
                               'quality rate, goal rate, then observation ID. Each OpenAI 6.2 model uses one observation. '
                               'Each additional intake model uses one observation.')
-        baseline['cost_assumptions'] = baseline['cost_assumptions'].replace('Fable costs average', 'Fable costs use the selected best-quality observation’s')
+        historical = json.loads((build.ROOT/'tests/fixtures/pre_carbon_models.json').read_bytes())
+        historical_fable, marker, _ = historical['cost_assumptions'].partition('November costs')
+        self.assertTrue(marker)
+        self.assertEqual(baseline['cost_assumptions'].count(build.FABLE_COST_SCOPE), 1)
+        baseline['cost_assumptions'] = baseline['cost_assumptions'].replace(build.FABLE_COST_SCOPE, historical_fable, 1)
         for old in baseline['models']:
             if old.pop('access_mode', None) == 'api':
                 old['model'] = old.pop('canonical_model')

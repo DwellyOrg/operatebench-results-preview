@@ -15,8 +15,10 @@ source/REPEAT_20261024.json and its generated site/ copy; owner-held audit,
 no public run commit. Costs not reported in this unchanged repeat snapshot;
 historical figures unchanged.
 
-39 API summary rows (24 two-observation means and fifteen single-observation rates): site/MODEL_AVERAGES.json combines
-the historical and repeat observations with newly owner-authorized cost
+site/MODEL_AVERAGES.json contains 38 API summary rows (24 two-observation means
+and fourteen single-observation rates) plus one single-observation GPT-6.3 Astra
+row when its aggregate is approved for publication. It combines the historical
+and repeat observations with newly owner-authorized cost
 aggregates in source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.
 Six additional owner-authorized sanitized observations are preserved in
 source/SELECTED_SIX_20261029.json and its site/ copy, with public execution
@@ -66,7 +68,7 @@ validation is claimed.
 The seven existing OpenAI API rows retain their original labels, aggregates
 and costs. API results from all represented providers are preserved.
 
-GPT-6.3 Astra is the eighth OpenAI API row. The sanitized aggregate in
+When published, GPT-6.3 Astra is the eighth OpenAI API row. The sanitized aggregate in
 source/GPT_6_3_ASTRA.json and its site copy records one Same44 observation:
 43/44 strict and 43/44 goals, with all 44 scored. The run used a separate
 provider adapter overlay on the stated public base. The $35.48 pre-tax estimate

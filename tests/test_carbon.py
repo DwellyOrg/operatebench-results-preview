@@ -145,8 +145,10 @@ class ApprovedCarbonTests(unittest.TestCase):
         self.assertEqual(data['schema_version'], 2)
         for key in baseline.keys() - {'models', 'cost_assumptions', 'method', 'schema_version'}:
             self.assertEqual(data[key], baseline[key], key)
-        self.assertEqual(data['cost_assumptions'], build.CARBON_COST_SCOPE +
-                         baseline['cost_assumptions'].replace('Fable costs use the selected best-quality observation’s', 'Fable costs average'))
+        _, marker, unchanged_assumptions = baseline['cost_assumptions'].partition('November costs')
+        self.assertTrue(marker)
+        self.assertEqual(data['cost_assumptions'], build.CARBON_COST_SCOPE + build.FABLE_COST_SCOPE +
+                         marker + unchanged_assumptions)
         for name, digest in json.loads((fixtures/'pre_carbon_hashes.json').read_bytes()).items():
             if name in ('site/MODEL_AVERAGES.json', 'site/index.html', 'site/style.css'):
                 continue  # Derived assets must change for the enabled 30-model intake.

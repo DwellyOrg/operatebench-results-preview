@@ -136,7 +136,7 @@ class Astra63Tests(unittest.TestCase):
         self.assertIn('public base revision for gpt-6.3-astra', page)
         self.assertIn('separate provider adapter overlay', page)
         self.assertNotIn('evaluated source revision for gpt-6.3-astra', page)
-        self.assertIn('one scored Same44 API observation', page)
+        self.assertIn(f'<code>{MODEL}</code><details class="chart-coverage"><summary>1 observation</summary>', page)
         html_row = next(x for x in page.split('<li class="chart-row">') if f'<code>{MODEL}</code>' in x)
         if value['cost'] is None:
             self.assertIsNone(row['average_full_run_estimate'])

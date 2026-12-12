@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from tools import build
 from test_build import Document
+from test_averages import legacy_rows
 
 
 API_MODELS = frozenset(('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'gpt-6.1-terra',
@@ -32,12 +33,20 @@ class OpenAIAccessTests(unittest.TestCase):
         self.assertEqual(len(other), 31)
         self.assertEqual(len(rows), 38)
         # Independent pin of every retained row object, in the original API order.
-        self.assertEqual(encode_canonical(rows),
+        self.assertEqual(encode_canonical(legacy_rows(rows)),
                          '82a49577cdd56ab0faa40e99c284ee744f25b2cf5aa2359a8786d3b0406e847f')
         self.assertEqual(rows, sorted(rows, key=lambda r: (-Fraction(**r['quality_rate']),
             -Fraction(**r['goal_rate']), r['model'].casefold(), r['model'])))
         # Retain the pre-access-label golden for the complete API report/provenance.
         baseline = copy.deepcopy(report)
+        baseline['schema_version'] = 1
+        baseline['models'] = legacy_rows(rows)
+        baseline['method'] = ('Unweighted mean of one or two per-observation rates; '
+                              'technical corrections replace original technical cells; exact rational arithmetic. '
+                              'Fable 5.2 instead uses one whole best-quality observation of two, ordered by exact '
+                              'quality rate, goal rate, then observation ID. Each OpenAI 6.2 model uses one observation. '
+                              'Each additional intake model uses one observation.')
+        baseline['cost_assumptions'] = baseline['cost_assumptions'].replace('Fable costs average', 'Fable costs use the selected best-quality observation’s')
         for old in baseline['models']:
             if old.pop('access_mode', None) == 'api':
                 old['model'] = old.pop('canonical_model')
@@ -47,7 +56,7 @@ class OpenAIAccessTests(unittest.TestCase):
         doc = Document(); doc.feed(page)
         self.assertEqual(doc.models, [r['model'] for r in rows])
         self.assertIn('38 models · sorted by quality', page)
-        chart = page.split('<ol class="chart">', 1)[1].split('</ol>', 1)[0].split('<li class="chart-row">')
+        chart = page.split('<ul class="chart" role="list">', 1)[1].split('</ul>', 1)[0].split('<li class="chart-row">')
         sol_api = next(s for s in chart if '<code>gpt-6.2-sol</code>' in s)
         for text in ('97.7%', '$9.58'):
             self.assertIn(text, sol_api)
@@ -57,7 +66,7 @@ class OpenAIAccessTests(unittest.TestCase):
         self.assertEqual(len(rows), 38)
         self.assertEqual(len({r['model'] for r in rows}), 38)
         self.assertEqual(len({r.get('canonical_model', r['model']) for r in rows}), 38)
-        original = copy.deepcopy(rows)
+        original = legacy_rows(rows)
         changed = []
         for row in original:
             if row.get('canonical_model') in API_MODELS:

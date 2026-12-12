@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from tools import build
-from test_averages import historical_ui_bytes
+from test_averages import legacy_rows, without_disclosures
 from test_november import fixture as november_fixture, encode
 
 
@@ -87,7 +87,7 @@ class CarbonTests(unittest.TestCase):
                     self.assertEqual(Fraction(**row['quality_rate']), (Fraction(20,43)+Fraction(22,44))/2)
                     self.assertEqual(Fraction(**row['goal_rate']), (Fraction(40,43)+1)/2)
                     self.assertEqual(row['observation_count'], 2)
-                    self.assertNotIn('aggregation_method', row)
+                    self.assertEqual(row['metric_aggregation']['quality']['observation_count'], 2)
                     self.assertEqual(row['average_full_run_estimate'], dict(model=build.CARBON_MODEL,
                         pricing_basis='official_current_tariff_estimate', incomplete_usage=True,
                         mean_cost_low_usd='2.2', mean_cost_high_usd='3.4'))
@@ -98,18 +98,18 @@ class CarbonTests(unittest.TestCase):
                         **{k:v for k,v in fixture().items() if k != 'observations'}))
                     for name in baseline.keys()-{'index.html', 'MODEL_AVERAGES.json'}:
                         self.assertEqual(files[name], baseline[name])
-                    html = files['index.html'].decode(); chart = html.split('<ol class="chart">')[1].split('</ol>')[0]
+                    html = files['index.html'].decode(); chart = html.split('<ul class="chart" role="list">')[1].split('</ul>')[0]
                     self.assertEqual(chart.count('<li class="chart-row">'), 30)
                     self.assertIn('30 models', html); self.assertIn('./'+build.CARBON_FILE, html)
                     self.assertIn('$3.40', chart)
-                    self.assertNotRegex(chart.lower(), r'scored|assigned|coverage|badge|newcomer|experimental|\d+/\d+')
+                    self.assertNotRegex(without_disclosures(chart).lower(), r'scored|assigned|coverage|badge|newcomer|experimental|\d+/\d+')
                     with patch('sys.argv', ['build.py']): build.main()
                     with patch('sys.argv', ['build.py', '--check']): build.main()
                     original = Path.read_bytes; reads = []
                     def drift(p):
                         if p == path:
                             reads.append(p)
-                            return raw if len(reads) <= 2 else raw+b' '
+                            return raw if len(reads) <= 1 else raw+b' '
                         return original(p)
                     with patch.object(Path, 'read_bytes', drift), self.assertRaisesRegex(ValueError, 'Carbon bytes drift'):
                         build.outputs()
@@ -141,15 +141,17 @@ class ApprovedCarbonTests(unittest.TestCase):
         data = json.loads(files['MODEL_AVERAGES.json'])
         rows = data['models']
         self.assertEqual(len(rows), 30)
-        self.assertEqual([r for r in rows if r['model'] != 'gemini-4-carbon'], baseline['models'])
-        for key in baseline.keys() - {'models', 'cost_assumptions'}:
+        self.assertEqual(legacy_rows(r for r in rows if r['model'] != 'gemini-4-carbon'), baseline['models'])
+        self.assertEqual(data['schema_version'], 2)
+        for key in baseline.keys() - {'models', 'cost_assumptions', 'method', 'schema_version'}:
             self.assertEqual(data[key], baseline[key], key)
-        self.assertEqual(data['cost_assumptions'], build.CARBON_COST_SCOPE + baseline['cost_assumptions'])
+        self.assertEqual(data['cost_assumptions'], build.CARBON_COST_SCOPE +
+                         baseline['cost_assumptions'].replace('Fable costs use the selected best-quality observation’s', 'Fable costs average'))
         for name, digest in json.loads((fixtures/'pre_carbon_hashes.json').read_bytes()).items():
-            if name in ('site/MODEL_AVERAGES.json', 'site/index.html'):
+            if name in ('site/MODEL_AVERAGES.json', 'site/index.html', 'site/style.css'):
                 continue  # Derived assets must change for the enabled 30-model intake.
             raw = (build.ROOT/name).read_bytes()
-            self.assertEqual(sha256(historical_ui_bytes(name, raw)).hexdigest(), digest, name)
+            self.assertEqual(sha256(raw).hexdigest(), digest, name)
             if name.startswith('site/'):
                 self.assertEqual(files[name[5:]], raw, name)
         raw = (build.ROOT/'source/CARBON_20261111.json').read_bytes()
@@ -170,7 +172,7 @@ class ApprovedCarbonTests(unittest.TestCase):
         self.assertEqual(row['average_quality_percent'], '96.6%')
         self.assertEqual(row['average_goal_achieved_percent'], '100.0%')
         self.assertEqual(row['observation_count'], 2)
-        self.assertNotIn('aggregation_method', row)
+        self.assertEqual(row['metric_aggregation']['quality']['observation_count'], 2)
         self.assertEqual(row['average_full_run_estimate'], dict(model='gemini-4-carbon',
             pricing_basis='official_current_tariff_estimate', incomplete_usage=False,
             mean_cost_low_usd='95.343778', mean_cost_high_usd='95.343778'))
@@ -179,18 +181,17 @@ class ApprovedCarbonTests(unittest.TestCase):
         ordered = sorted(rows, key=lambda r: (-Fraction(**r['quality_rate']),
             -Fraction(**r['goal_rate']), r['model'].lower(), r['model']))
         self.assertEqual(rows, ordered)
-        rank = ordered.index(row) + 1
         html = files['index.html'].decode()
-        chart = html.split('<ol class="chart">')[1].split('</ol>')[0]
+        chart = html.split('<ul class="chart" role="list">')[1].split('</ul>')[0]
         self.assertEqual(chart.count('<li class="chart-row">'), 30)
         carbon = next(part for part in chart.split('<li class="chart-row">') if 'gemini-4-carbon' in part)
-        self.assertIn(f'>{rank:02d}</span>', carbon)
+        self.assertIn('<summary>2 observations</summary>', carbon)
         for value in ('96.6%', '100.0%', '$95.34'):
             self.assertIn(value, carbon)
-        self.assertNotRegex(chart.lower(), r'scored|assigned|coverage|badge|88/88|\d+/\d+')
+        self.assertNotRegex(without_disclosures(chart).lower(), r'scored|assigned|coverage|badge|88/88|\d+/\d+')
         self.assertIn('30 models', html)
-        self.assertIn('best-quality of two runs (one whole observation)', html)
-        self.assertIn('Percentages follow the per-model methodology in Methodology &amp; sources below.', html)
+        self.assertIn('historical best-quality observation', html)
+        self.assertIn('not a pooled case rate', html)
         self.assertIn('30 models · sorted by quality', html)
         self.assertIn('<span>Quality ↓</span>', html)
         self.assertIn('class="chart-stat quality-stat"', carbon)
@@ -205,6 +206,10 @@ class ApprovedCarbonTests(unittest.TestCase):
         with patch.object(build, 'load_carbon', return_value=None):
             files = build.outputs()
         self.assertEqual(len(json.loads(files['MODEL_AVERAGES.json'])['models']), 29)
+        baseline = json.loads((build.ROOT/'tests/fixtures/pre_carbon_models.json').read_bytes())
+        self.assertEqual(legacy_rows(json.loads(files['MODEL_AVERAGES.json'])['models']), baseline['models'])
         for name, digest in manifest.items():
+            if name in ('site/MODEL_AVERAGES.json', 'site/index.html', 'site/style.css'):
+                continue  # These presentation artifacts have a new contract.
             raw = files[name[5:]] if name.startswith('site/') else (build.ROOT/name).read_bytes()
-            self.assertEqual(sha256(historical_ui_bytes(name, raw)).hexdigest(), digest, name)
+            self.assertEqual(sha256(raw).hexdigest(), digest, name)

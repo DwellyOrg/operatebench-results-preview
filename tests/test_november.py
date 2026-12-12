@@ -9,14 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from tools import build
-from test_averages import historical_ui_bytes
-
-# SHA-256 goldens for the public, disabled-November generated outputs.
-PUBLIC_GOLDENS = {
-    'index.html': '5cc9381a483c7f7b84bcc67a2eaf36c795aa74d8bd58b4847ae704cc9e0deb1c',
-    'MODEL_AVERAGES.json': 'ce2ac6df016743b4b61410aadc8005a05145078450f5ab97e06fbb6c2f6e3d32',
-}
-
+from test_averages import without_disclosures
 
 def fixture():
     return dict(schema_version=1, model='claude-sonnet-5-5', provider='anthropic',
@@ -45,6 +38,8 @@ def encode(value):
 class NovemberTests(unittest.TestCase):
     @patch.object(build, 'load_fable', new=lambda: None)
     def test_absent_parity(self):
+        with patch.object(build, 'load_november', return_value=None):
+            baseline = build.outputs()
         with TemporaryDirectory() as directory:
             root = Path(directory)
             for name in ('source', 'tools'):
@@ -54,13 +49,12 @@ class NovemberTests(unittest.TestCase):
             with patch.object(build, 'ROOT', root), patch.object(build, 'NOVEMBER_DIGEST', None):
                 self.assertIsNone(build.load_november())
                 files = build.outputs()
-        for name, pin in PUBLIC_GOLDENS.items():
-            self.assertEqual(sha256(historical_ui_bytes(name, files[name])).hexdigest(), pin)
+        self.assertEqual(files, baseline)
         rows = json.loads(files['MODEL_AVERAGES.json'])['models']
         self.assertEqual(len(rows), 27)
         self.assertEqual(len({r['model'] for r in rows}), 27)
         self.assertNotIn(build.NOVEMBER_MODEL, {r['model'] for r in rows})
-        chart = files['index.html'].decode().split('<ol class="chart">')[1].split('</ol>')[0]
+        chart = files['index.html'].decode().split('<ul class="chart" role="list">')[1].split('</ul>')[0]
         self.assertEqual(chart.count('<li class="chart-row">'), 27)
 
     def test_schema_adverse(self):
@@ -123,14 +117,14 @@ class NovemberTests(unittest.TestCase):
                         pricing_basis='official_current_tariff_estimate'))
                     self.assertEqual(files[build.NOVEMBER_FILE],raw)
                     self.assertEqual(data['november_provenance']['sha256'],pin)
-                    html=files['index.html'].decode(); chart=html.split('<ol class="chart">')[1].split('</ol>')[0]
+                    html=files['index.html'].decode(); chart=html.split('<ul class="chart" role="list">')[1].split('</ul>')[0]
                     self.assertEqual(chart.count('<li class="chart-row">'),28)
                     self.assertIn('<strong>28</strong>',html)
                     self.assertIn('./'+build.NOVEMBER_FILE,html)
                     self.assertIn('$3.40',chart)
-                    self.assertNotRegex(chart.lower(),r'scored|assigned|badge|newcomer|experimental|\d+/\d+')
+                    self.assertNotRegex(without_disclosures(chart).lower(),r'scored|assigned|badge|newcomer|experimental|\d+/\d+')
                     self.assertEqual(re.findall(r'<code>([^<]+)</code>',chart),[r['model'] for r in rows])
-                    for text in ('descriptive, not a controlled ranking','technical exclusions','not invoices','missing usage is excluded'):
+                    for text in ('descriptive, not a controlled ranking','Technical exclusions','not invoices','missing usage is excluded'):
                         self.assertIn(text,html)
                     for name in baseline.keys()-{'index.html','MODEL_AVERAGES.json'}:
                         self.assertEqual(files[name],baseline[name])
@@ -138,11 +132,11 @@ class NovemberTests(unittest.TestCase):
                     def drift(p):
                         if p==path:
                             reads.append(p)
-                            return raw if len(reads)<=2 else raw+b' '
+                            return raw if len(reads)<=1 else raw+b' '
                         return original(p)
                     with patch.object(Path,'read_bytes',drift), self.assertRaisesRegex(ValueError,'November bytes drift'):
                         build.outputs()
-                    self.assertEqual(len(reads),3)
+                    self.assertEqual(len(reads),2)
                     path.write_bytes(raw+b' ')
                     with self.assertRaises(ValueError): build.outputs()
 
@@ -181,8 +175,8 @@ class NovemberTests(unittest.TestCase):
         rows = data['models']
         self.assertEqual(len(rows), 29)
         self.assertEqual(len({r['model'] for r in rows}), 29)
-        self.assertEqual(sum(r['observation_count'] == 2 for r in rows), 22)
-        self.assertEqual(sum(r['observation_count'] == 1 for r in rows), 7)
+        self.assertEqual(sum(r['observation_count'] == 2 for r in rows), 23)
+        self.assertEqual(sum(r['observation_count'] == 1 for r in rows), 6)
         row = next(r for r in rows if r['model'] == build.NOVEMBER_MODEL)
         self.assertEqual(Fraction(**row['quality_rate']), Fraction(39,88))
         self.assertEqual(Fraction(**row['goal_rate']), Fraction(81,88))
@@ -192,14 +186,14 @@ class NovemberTests(unittest.TestCase):
             mean_cost_low_usd='20.309033', mean_cost_high_usd='20.309033',
             incomplete_usage=False, pricing_basis='official_current_tariff_estimate'))
         self.assertEqual(data['november_provenance']['sha256'], pin)
-        chart = files['index.html'].decode().split('<ol class="chart">')[1].split('</ol>')[0]
+        chart = files['index.html'].decode().split('<ul class="chart" role="list">')[1].split('</ul>')[0]
         self.assertEqual(chart.count('<li class="chart-row">'), 29)
         self.assertEqual(re.findall(r'<code>([^<]+)</code>', chart), [r['model'] for r in rows])
         self.assertEqual(rows, sorted(rows, key=lambda r: (-Fraction(**r['quality_rate']),
             -Fraction(**r['goal_rate']), r['model'].lower(), r['model'])))
         sonnet = next(item for item in chart.split('<li class="chart-row">') if '<code>claude-sonnet-5-5</code>' in item)
         self.assertEqual(re.findall(r'<strong>(.*?)</strong>', sonnet), ['44.3%', '92.0%', '$20.31'])
-        self.assertNotRegex(chart.lower(), r'scored|assigned|badge|newcomer|experimental|\d+/\d+')
+        self.assertNotRegex(without_disclosures(chart).lower(), r'scored|assigned|badge|newcomer|experimental|\d+/\d+')
 
     @patch.object(build, 'load_fable', new=lambda: None)
     def test_real_enabled_preserves_old_27_objects_and_download_bytes(self):

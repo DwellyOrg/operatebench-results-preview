@@ -15,7 +15,7 @@ source/REPEAT_20261024.json and its generated site/ copy; owner-held audit,
 no public run commit. Costs not reported in this unchanged repeat snapshot;
 historical figures unchanged.
 
-39 API summary rows (23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
+39 API summary rows (24 two-observation means and fifteen single-observation rates): site/MODEL_AVERAGES.json combines
 the historical and repeat observations with newly owner-authorized cost
 aggregates in source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.
 Six additional owner-authorized sanitized observations are preserved in
@@ -43,7 +43,7 @@ estimates, not invoices; no independent human validation is claimed.
 
 The approved ANTHROPIC_52_20261110.json preserves two claude-fable-5-2 observations
 from evaluated source revision 1c1cc3b005eaf7928400a0b50a1583826ea381c8.
-Fable selects observation-1, the best strict-quality of two whole runs: 31/44
+Fable’s separately reported historical best-quality run is observation-1: 31/44
 (70.5%), goal achievement 100.0% and USD 73.005296 ($73.01) for that same run, using complete reported usage at official current tariffs.
 Separate protocol and SDK canaries are excluded. Costs are estimates, not invoices.
 

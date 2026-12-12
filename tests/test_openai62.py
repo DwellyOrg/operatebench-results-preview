@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 from tools import build
-from test_averages import historical_ui_bytes
+from test_averages import legacy_rows, without_disclosures
 
 # Independently derived from original table counts and approved aggregate counts;
 # no renderer/parser helpers used to calculate these exact rational goldens.
@@ -41,7 +41,7 @@ GOLDENS = {'gpt-6-astra': ['1827/1892', '1'],
  'GLM-5.3': ['1/6', '8/9'],
  'moonshotai/Kimi-K3': ['0', '19/44'],
  'claude-sonnet-5-5': ['39/88', '81/88'],
- 'claude-fable-5-2': ['31/44', '1'],
+ 'claude-fable-5-2': ['61/88', '1'],
  'gemini-4-carbon': ['85/88', '1']}
 SCRATCH = Path(tempfile.gettempdir())
 
@@ -138,11 +138,11 @@ class OpenAI62Tests(unittest.TestCase):
                         self.assertEqual(r['average_full_run_estimate']['mean_cost_high_usd'],'2.34')
                 for name in baseline.keys()-{'index.html','MODEL_AVERAGES.json'}:
                     self.assertEqual(files[name],baseline[name])
-                html=files['index.html'].decode();chart=html.split('<ol class="chart">')[1].split('</ol>')[0]
+                html=files['index.html'].decode();chart=html.split('<ul class="chart" role="list">')[1].split('</ul>')[0]
                 self.assertEqual(chart.count('<li class="chart-row">'),32)
                 self.assertIn('32 models',html)
-                self.assertEqual(chart.count('$2.34'),2)
-                self.assertNotRegex(chart.lower(),r'scored|badge|accordion|details|40/43')
+                self.assertEqual(chart.count('<strong>$2.34</strong>'),2)
+                self.assertNotRegex(without_disclosures(chart).lower(),r'scored|badge|accordion|details|40/43')
                 self.assertIn('Missing usage remains unknown',html)
                 self.assertIn('declared technical-recovery inclusion',html)
                 self.assertNotIn('Technical exclusion costs remain unknown',html)
@@ -158,7 +158,7 @@ class OpenAI62Tests(unittest.TestCase):
                 def drift(p):
                     if p==path:
                         reads.append(p)
-                        return raw if len(reads)<=2 else raw+b' '
+                        return raw if len(reads)<=1 else raw+b' '
                     return original(p)
                 with patch.object(Path,'read_bytes',drift),self.assertRaises(ValueError):build.outputs()
         self.assertEqual(build.outputs(),current)
@@ -207,7 +207,7 @@ class OpenAI62Tests(unittest.TestCase):
         for key in baseline.keys() - {'models', 'cost_assumptions', 'method'}:
             self.assertEqual(data[key], baseline[key])
         if packets:
-            self.assertEqual(data['method'], baseline['method'] + ' Each OpenAI 6.2 model uses one observation.')
+            self.assertEqual(data['method'], baseline['method'])
         else:
             self.assertEqual(files, legacy)
 
@@ -221,7 +221,7 @@ class OpenAI62Tests(unittest.TestCase):
                    '9.5845606', '$9.58', 'b8c1bbd42241d29b0e9dc57f493107b0cdcedd2a11e97a4d8fd3c1e9e195f630')}
         legacy = [r for r in rows if r['model'] not in models]
         self.assertEqual(len(legacy), 30)
-        raw = json.dumps(legacy, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()
+        raw = json.dumps(legacy_rows(legacy), sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()
         self.assertEqual(sha256(raw).hexdigest(), '01ae5ca77da7a90d2953c21905bb1483049c5b72857887f5215d7b632a4fd9ce')
         expected = {m: tuple(map(F, v)) for m,v in GOLDENS.items()}
         expected.update({m: v[:2] for m,v in models.items()})
@@ -230,13 +230,13 @@ class OpenAI62Tests(unittest.TestCase):
         order = sorted(expected, key=lambda m: (-expected[m][0], -expected[m][1], m.casefold(), m))
         self.assertEqual([r['model'] for r in rows], order)
         html = files['index.html'].decode()
-        chart = html.split('<ol class="chart">',1)[1].split('</ol>',1)[0]
+        chart = html.split('<ul class="chart" role="list">',1)[1].split('</ul>',1)[0]
         self.assertEqual(chart.count('<li class="chart-row">'), 32)
-        self.assertIn('both OpenAI 6.2 models have one observation each', html)
-        self.assertIn('OpenAI 6.2 percentages use one observation', html)
+        self.assertIn('not a pooled case rate', html)
+        self.assertEqual(html.count('<code>gpt-6.2-sol</code><details'), 1)
         self.assertNotIn('OpenAI 6.32 models', html)
-        self.assertIn('Each OpenAI 6.2 model uses one observation.', data['method'])
-        self.assertIn('Fable 5.2 instead uses one whole best-quality observation of two', data['method'])
+        self.assertIn('Unweighted mean of per-observation rates', data['method'])
+        self.assertNotIn('Fable 5.2', data['method'])
         for model, (quality, goal, qp, gp, cost, display, pin) in models.items():
             r = next(r for r in rows if r['model'] == model)
             self.assertEqual((r['average_quality_percent'],r['average_goal_achieved_percent']), (qp,gp))
@@ -256,7 +256,7 @@ class OpenAI62Tests(unittest.TestCase):
             self.assertEqual((F(obs['reliable'],44), F(obs['goal_completed'],44)), (quality,goal))
             part = next(x for x in chart.split('<li class="chart-row">') if '<code>'+model+'</code>' in x)
             self.assertEqual(__import__('re').findall(r'<strong>(.*?)</strong>',part), [qp,gp,display])
-        self.assertNotRegex(chart.lower(), r'scored|assigned|badge|accordion|<details|\d+/\d+')
+        self.assertNotRegex(without_disclosures(chart).lower(), r'scored|assigned|badge|accordion|<details|\d+/\d+')
 
     def test_actual_openai_with_optional_legacy_intakes(self):
         fable, selected = build.load_fable(), build.load_selected_six()
@@ -273,18 +273,18 @@ class OpenAI62Tests(unittest.TestCase):
                     method = html.split('<details class="methodology"><summary>Methodology &amp; sources</summary><p>', 1)[1].split('</p>', 1)[0]
                     note = html.split('<p id="chart-note">', 1)[1].split('</p>', 1)[0]
                     data = json.loads(files['MODEL_AVERAGES.json'])
-                    self.assertIn('OpenAI 6.2 models have one observation each', method)
-                    self.assertIn('OpenAI 6.2 percentages use one observation', note)
+                    self.assertIn('Each observation contributes its own rate', method)
+                    self.assertIn('Cost labels refer to reported usage', note)
                     self.assertNotIn('Both are average percentages across', note)
-                    self.assertIn('Each OpenAI 6.2 model uses one observation.', data['method'])
+                    self.assertIn('Unweighted mean of per-observation rates', data['method'])
                     self.assertNotIn('mean of two original per-observation rates', data['method'])
                     if has_fable:
-                        self.assertIn('Fable 5.2 uses the best-quality of two runs', method)
+                        self.assertIn('Fable 5.2 historical best-quality observation', method)
                         if not has_selected:
-                            self.assertIn('other models use one or two observations as applicable', method)
-                        self.assertIn('Fable 5.2 instead uses one whole best-quality observation of two', data['method'])
+                            self.assertIn('not used as the primary summary', method)
+                        self.assertNotIn('Fable 5.2', data['method'])
                     else:
-                        self.assertIn('one or two original per-observation rates', method)
+                        self.assertIn('Each observation contributes its own rate', method)
                         self.assertNotIn('Fable 5.2 instead', data['method'])
                     self.assertEqual({p['model'] for p in data['openai62_provenance']}, set(build.OPENAI62_FILES))
                     self.assertEqual(sum(r['model'] in build.OPENAI62_FILES for r in data['models']), 2)
@@ -300,18 +300,21 @@ class OpenAI62Tests(unittest.TestCase):
             self.assertIsNotNone(label)
             self.assertEqual(label.group(1), model + ' observation aggregates')
 
-    def test_legacy_intake_bytes_in_all_optional_configurations(self):
-        expected = {
-            (False, False): ('9106502bd808cbb36d7df10d0833abcec3b830478ec5ff292d7d1774802aaadf', '06fbfda6db4665ee8fbe1db47b948ac3a00e0ef9d1ecb9c9baa9cb7a7f13eac0'),
-            (False, True): ('b787f96794aac86af1921c4d04310d8335fab2fac3c3df83eeb9c367da8e8a52', 'a8315e1fd51e1a9389d3b67b565b85f38b4f25a383760123cff77e57dd99b45c'),
-            (True, False): ('ccc0058862a96269b223ea3230584ccaf5e9afc0a1e5a5080ac48e777c506b7d', '579345b160032bddc32d7c93161024489fa3131d6254bccee0434972d82b9b15'),
-            (True, True): ('e367a2052e6a4cc135822bb703615eb900ef00e4c3183097e6bc4601edd2126e', '2aab131b3b602439c71f8b0ea9444d4a96ae0bdcb6c4899fa2de8e481238d9db'),
-        }
+    def test_legacy_intake_census_in_all_optional_configurations(self):
         fable, selected = build.load_fable(), build.load_selected_six()
-        for (has_fable, has_selected), hashes in expected.items():
+        for has_fable, has_selected in ((False, False), (False, True), (True, False), (True, True)):
             with self.subTest(fable=has_fable, selected_six=has_selected), \
                     patch.object(build, 'load_openai62', return_value=[]), \
                     patch.object(build, 'load_fable', return_value=fable if has_fable else None), \
                     patch.object(build, 'load_selected_six', return_value=selected if has_selected else None):
                 files = build.outputs()
-                self.assertEqual(tuple(sha256(historical_ui_bytes(n, files[n])).hexdigest() for n in ('index.html', 'MODEL_AVERAGES.json')), hashes)
+                rows = json.loads(files['MODEL_AVERAGES.json'])['models']
+                expected = {m: tuple(map(F, rates)) for m, rates in GOLDENS.items()
+                            if (has_fable or m != build.FABLE_MODEL) and
+                               (has_selected or m not in build.SELECTED_SIX_ROUTES)}
+                self.assertEqual({r['model']: (F(**r['quality_rate']), F(**r['goal_rate'])) for r in rows}, expected)
+                self.assertEqual([r['model'] for r in rows], sorted(expected,
+                    key=lambda m: (-expected[m][0], -expected[m][1], m.casefold(), m)))
+                for name in set(build.OPENAI62_FILES.values()):
+                    self.assertNotIn(name, files)
+                self.assertEqual(files['index.html'], build.render().encode())

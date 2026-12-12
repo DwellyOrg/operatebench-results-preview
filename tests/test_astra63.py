@@ -1,5 +1,6 @@
 """Synthetic mechanics only. No observation here is benchmark evidence."""
 import json
+import os
 from fractions import Fraction
 from hashlib import sha256
 from pathlib import Path
@@ -35,6 +36,25 @@ def digest(raw):
 
 
 class Astra63Tests(unittest.TestCase):
+    @unittest.skipUnless(hasattr(os, 'O_NOFOLLOW') and hasattr(os, 'O_NONBLOCK'),
+                         'descriptor open flags unavailable')
+    def test_packet_read_opens_with_nofollow_and_nonblock(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/FILE
+            raw = encode(fixture())
+            path.write_bytes(raw)
+            with patch.object(os, 'open', wraps=os.open) as opening:
+                self.assertEqual(build.read_astra63(path, digest(raw))[1], raw)
+            opening.assert_called_once()
+            flags = opening.call_args.args[1]
+            self.assertTrue(flags & os.O_NOFOLLOW)
+            self.assertTrue(flags & os.O_NONBLOCK)
+            if hasattr(os, 'mkfifo'):
+                path.unlink()
+                os.mkfifo(path)
+                with self.assertRaisesRegex(ValueError, 'regular file'):
+                    build.read_astra63(path, digest(raw))
+
     def test_closed_approved_packet(self):
         value = fixture()
         raw = encode(value)

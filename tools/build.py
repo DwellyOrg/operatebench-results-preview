@@ -8,6 +8,7 @@ from decimal import Decimal, ROUND_HALF_UP, ROUND_FLOOR, ROUND_CEILING, localcon
 from fractions import Fraction
 from hashlib import sha256
 from html import escape
+import os
 from pathlib import Path
 import re
 import stat
@@ -438,9 +439,20 @@ def read_astra63(path, digest):
     if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
         raise ValueError('Astra 6.3 requires an approved byte pin')
     try:
-        if not stat.S_ISREG(path.lstat().st_mode):
+        # Check the object actually opened, not just its name before open.
+        # A nonblocking open cannot wait for a writer on a substituted FIFO.
+        def open_packet(name, flags):
+            return os.open(name, flags | getattr(os, 'O_NOFOLLOW', 0)
+                           | getattr(os, 'O_NONBLOCK', 0))
+
+        # Retain symlink rejection on systems without native no-follow flags.
+        before = path.lstat()
+        if not stat.S_ISREG(before.st_mode):
             raise ValueError('Astra 6.3 packet must be a regular file')
-        with path.open('rb') as stream:
+        with open(path, 'rb', opener=open_packet) as stream:
+            opened = os.fstat(stream.fileno())
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+                raise ValueError('Astra 6.3 packet must be the same regular file')
             raw = stream.read(ASTRA63_MAX_BYTES + 1)
     except OSError:
         raise ValueError('Astra 6.3 packet missing or unreadable') from None

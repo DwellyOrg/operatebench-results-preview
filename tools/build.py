@@ -379,13 +379,14 @@ OPENAI_API_MODELS = frozenset(('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'g
                             'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'))
 
 
-# Approved observation aggregate, without execution traces or billing estimates.
+# Approved observation aggregate, without execution traces or invoice data.
 ASTRA63_MODEL = 'gpt-6.3-astra'
 ASTRA63_FILE = 'GPT_6_3_ASTRA.json'
-ASTRA63_DIGEST = '32d275c8415a2b822565f7582ce6ea39315fd76c1ec57df3cde74c97151f586f'
+ASTRA63_DIGEST = '79b252d17cfdd8bad31001feaf633c6cef9e908f4fefdd796f9718dcc42954c5'
 ASTRA63_MAX_BYTES = 4096
 ASTRA63_METHOD = f'{ASTRA63_MODEL} uses one scored Same44 API observation.'
 ASTRA63_PRICE_BASIS = 'complete_reported_usage_at_applicable_tariff'
+ASTRA63_PRICE_URL = 'https://developers.openai.com/api/docs/models/gpt-6.3-astra'
 
 
 def parse_astra63(raw, digest):
@@ -486,7 +487,8 @@ def add_astra63(rows, costs, packet):
 def astra63_cost_note(packet):
     if packet['cost'] is None:
         return f'{ASTRA63_MODEL}: cost estimate unavailable. '
-    return (f'{ASTRA63_MODEL}: one pre-tax USD estimate from complete reported usage at applicable tariffs '
+    return (f'{ASTRA63_MODEL}: one pre-tax USD estimate from complete reported usage at '
+            'OpenAI Standard short-context token rates, including cache reads and TTL-based cache writes, '
             'for all run attempts including any technical recovery, excluding separate diagnostics. '
             'Additional fees are unknown; this is not an invoice. ')
 
@@ -1011,10 +1013,12 @@ def _render(rows, astra63):
                                     'Unweighted average of one or two original per-observation rates')
         template = template.replace('descriptive, not a controlled ranking.',
             'descriptive, not a controlled ranking. ' + ASTRA63_METHOD)
+        pricing_link = (f' · <a href="{ASTRA63_PRICE_URL}">OpenAI model pricing</a>'
+                        if astra63['cost'] is not None else '')
         template = template.replace('<footer>', '<footer><p><a href="./' + ASTRA63_FILE + '">' + ASTRA63_MODEL
             + ' observation aggregate (JSON)</a> · <a href="' + UPSTREAM + '/tree/' + astra63['public_base_revision']
             + '">public base revision for ' + ASTRA63_MODEL + '</a> · evaluated with a separate provider adapter overlay'
-            + ' · Responses API; low reasoning and default service tier requested.</p>', 1)
+            + ' · Responses API; low reasoning and default service tier requested.' + pricing_link + '</p>', 1)
     chart = render_chart(rows, costs, packet, fable, five)
     if openai62:
         for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',

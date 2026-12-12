@@ -1,4 +1,4 @@
-"""Synthetic mechanics only. No observation here is benchmark evidence."""
+"""Astra 6.3 packet validation and public rendering regressions."""
 import json
 import os
 from fractions import Fraction
@@ -142,6 +142,7 @@ class Astra63Tests(unittest.TestCase):
             self.assertIsNone(row['average_full_run_estimate'])
             self.assertIn('<strong>Unavailable</strong>', html_row)
             self.assertNotIn('$', html_row.split('</li>', 1)[0])
+            self.assertNotIn('href="https://developers.openai.com/api/docs/models/gpt-6.3-astra"', page)
         else:
             self.assertEqual(row['average_full_run_estimate']['mean_cost_high_usd'], value['cost']['estimated_usd'])
             self.assertFalse(row['average_full_run_estimate']['incomplete_usage'])
@@ -213,6 +214,33 @@ class Astra63Tests(unittest.TestCase):
             self.assertNotIn(FILE, actual)
         else:
             self.assert_additive(old, actual, actual[FILE])
+
+    def test_published_cost_is_one_complete_short_context_estimate(self):
+        outputs = build.outputs()
+        packet = json.loads(outputs[FILE])
+        basis = 'complete_reported_usage_at_applicable_tariff'
+        self.assertEqual(packet['cost'], dict(basis=basis, currency='USD',
+            scope='all_run_attempts', estimated_usd='35.48'))
+        report = json.loads(outputs['MODEL_AVERAGES.json'])
+        row = next(r for r in report['models'] if r['model'] == MODEL)
+        self.assertEqual(row['average_full_run_estimate'], dict(model=MODEL,
+            pricing_basis=basis, incomplete_usage=False,
+            mean_cost_low_usd='35.48', mean_cost_high_usd='35.48'))
+
+        page = outputs['index.html'].decode()
+        html_row = page.split(f'<code>{MODEL}</code>', 1)[1].split('</li>', 1)[0]
+        self.assertIn('<strong>$35.48</strong>', html_row)
+        self.assertNotIn('Unavailable', html_row)
+        note, boundary, _ = report['cost_assumptions'].partition('Additional fees are unknown; this is not an invoice. ')
+        self.assertTrue(note.startswith(f'{MODEL}: '))
+        self.assertTrue(boundary)
+        for text in ('pre-tax USD estimate', 'complete reported usage',
+                     'OpenAI Standard short-context token rates', 'TTL-based cache writes',
+                     'all run attempts', 'excluding separate diagnostics'):
+            with self.subTest(text=text):
+                self.assertIn(text, note)
+        self.assertIn('<p id="cost-note">' + note + boundary, page)
+        self.assertIn('href="https://developers.openai.com/api/docs/models/gpt-6.3-astra"', page)
 
     def test_read_only_cli_requires_independent_pin(self):
         with TemporaryDirectory() as tmp:

@@ -332,7 +332,10 @@ NOVEMBER_COST_SCOPE = ('November costs average reported-usage estimates for one 
 FABLE_FILE = 'ANTHROPIC_52_20261110.json'
 FABLE_DIGEST = '63d2878395c0030cd20cb30d1de46e820c49509074638f70db7ebe775290b515'
 FABLE_MODEL = 'claude-fable-5-2'
-FABLE_COST_SCOPE = NOVEMBER_COST_SCOPE.replace('November costs average', 'Fable costs use the selected best-quality observation’s')
+FABLE_COST_SCOPE = ('Fable headline cost is the arithmetic mean of the reported-usage cost estimates from '
+    'two 44-case observations (observation-1 and observation-2), expressed per run at official current tariffs. '
+    'Separate protocol and SDK canaries are excluded from costs and quality; missing usage is excluded. '
+    'These are estimates, not invoices. ')
 
 
 # Approved two-observation aggregate; preserve the original packet bytes.
@@ -384,7 +387,6 @@ ASTRA63_MODEL = 'gpt-6.3-astra'
 ASTRA63_FILE = 'GPT_6_3_ASTRA.json'
 ASTRA63_DIGEST = '79b252d17cfdd8bad31001feaf633c6cef9e908f4fefdd796f9718dcc42954c5'
 ASTRA63_MAX_BYTES = 4096
-ASTRA63_METHOD = f'{ASTRA63_MODEL} uses one scored Same44 API observation.'
 ASTRA63_PRICE_BASIS = 'complete_reported_usage_at_applicable_tariff'
 ASTRA63_PRICE_URL = 'https://developers.openai.com/api/docs/models/gpt-6.3-astra'
 
@@ -670,9 +672,7 @@ def fable_summary(packet):
 
 
 def november_average(packet):
-    return Average(packet['model'], *[
-        sum((Fraction(o[k], o['scored']) for o in packet['observations']), Fraction()) / len(packet['observations'])
-        for k in ('reliable', 'goal_completed')])
+    return observation_average(packet['model'], packet['observations'])
 
 
 def november_cost(packet):
@@ -689,9 +689,20 @@ def november_cost(packet):
     return result
 
 
+COVERAGE_FIELDS = ('assigned', 'scored', 'excluded', 'aborted')
+
+
 def selected_averages(packet):
-    return [Average(m['model'], Fraction(m['reliable'], m['scored']),
-                    Fraction(m['goal_completed'], m['scored'])) for m in packet['models']]
+    before = {m['model']: m for m in packet['provenance']['models']} if packet['schema_version'] == 2 else {}
+    rows = []
+    for model in packet['models']:
+        name = model['model']
+        observation: dict = dict(model, id='observation-1')
+        if name in before:
+            observation['original_coverage'] = dict(assigned=model['assigned'], **{
+                k: before[name][f'original_{k}'] for k in COVERAGE_FIELDS[1:]})
+        rows.append(observation_average(name, [observation]))
+    return rows
 
 
 def latest_rows():
@@ -731,6 +742,7 @@ class Average:
     model: str
     quality: Fraction
     goal: Fraction
+    observations: tuple = ()
 
     @property
     def label(self):
@@ -741,16 +753,35 @@ def average_order(row):
     return (-row.quality, -row.goal, row.label.casefold(), row.label)
 
 
+def observation_average(model, observations):
+    observations = tuple(observations)
+    def mean(key):
+        return sum((Fraction(o[key], o['scored']) for o in observations), Fraction()) / len(observations)
+    return Average(model, mean('reliable'), mean('goal_completed'), observations)
+
+
+def historical_observation(row):
+    scored, assigned = map(int, row.scored.split('/'))
+    unscored = {kind: int(n) for n, kind in re.findall(r'(\d+) (excluded|aborted)', row.unscored)}
+    # Approved historical rows reconcile all missing assignments by disposition.
+    # An unrecorded disposition is zero only when all assignments are accounted for.
+    accounted = scored + sum(unscored.values()) == assigned
+    for metric in (row.quality, row.goal):
+        metric_fraction(metric, row.scored)  # Validate even when called with explicit rows.
+    return dict(id=row.cohort, assigned=assigned, scored=scored,
+                excluded=unscored.get('excluded', 0 if accounted else None),
+                aborted=unscored.get('aborted', 0 if accounted else None),
+                reliable=int(row.quality.split('/')[0]), goal_completed=int(row.goal.split('/')[0]))
+
+
 def average_rows(rows=None):
     old = {r.model: r for r in all_rows()}
     rows = list(latest_rows() if rows is None else rows)
     if (len(rows) != 21 or {r.model for r in rows} != set(old)
             or any(r.cohort != 'repeat' for r in rows)):
         raise ValueError('Average view requires exact repeat model census')
-    return sorted([Average(r.model, *[
-        (metric_fraction(getattr(old[r.model], metric), old[r.model].scored)
-         + metric_fraction(getattr(r, metric), r.scored)) / 2
-        for metric in ('quality', 'goal')]) for r in rows], key=average_order)
+    return sorted([observation_average(r.model, [historical_observation(old[r.model]),
+                   historical_observation(r)]) for r in rows], key=average_order)
 
 
 COST_DIGEST = '90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9'
@@ -829,26 +860,87 @@ def money(row):
     return f'${value:.2f}'
 
 
-def render_chart(rows, costs, packet=None, fable=None, five=()):
+def coverage_text(observation):
+    assigned, scored, excluded, aborted = (observation.get(k) for k in COVERAGE_FIELDS)
+    coverage = (f'{scored}/{assigned} scored' if scored is not None and assigned is not None else
+                f'{scored if scored is not None else "unknown"} scored; '
+                f'{assigned if assigned is not None else "unknown"} assigned')
+    return (f'{coverage}; {excluded if excluded is not None else "unknown"} excluded; '
+            f'{aborted if aborted is not None else "unknown"} aborted')
+
+
+def render_coverage(observations):
+    if not observations:
+        return ''
+    partial = any(o.get('scored') is not None and o.get('assigned') is not None
+                  and o['scored'] < o['assigned'] for o in observations)
+    count = len(observations)
+    label = f'{count} observation' + ('s' if count != 1 else '')
+    if partial:
+        label += ' · Partial coverage'
+    lines = []
+    for o in observations:
+        prefix = f'{escape(o["id"])}: '
+        if 'original_coverage' in o:
+            lines.append(f'<p>{prefix}Scoring coverage: {coverage_text(o)}<br>'
+                         f'Pre-correction coverage: {coverage_text(o["original_coverage"])}</p>')
+        else:
+            lines.append(f'<p>{prefix}{coverage_text(o)}</p>')
+    return f'<details class="chart-coverage"><summary>{label}</summary>' + ''.join(lines) + '</details>'
+
+
+def cost_status(cost):
+    if cost is None:
+        return 'unknown'
+    if cost['pricing_basis'] == 'river_owner_cache_scenarios':
+        return 'scenario'
+    return 'partial' if cost['incomplete_usage'] else 'complete'
+
+
+RIPPLE_MODEL = 'ricursiveAI/Ripple-65B-Preview-NVFP4'
+
+
+def render_cost(model, cost, use_partial_low):
+    status = cost_status(cost)
+    if status == 'unknown':
+        return '<strong>Unavailable</strong>'
+    amount = money(cost)
+    if status == 'scenario':
+        partial = cost['incomplete_usage']
+        low = Decimal(cost['mean_cost_low_usd']).quantize(Decimal('.01'),
+            rounding=ROUND_FLOOR if partial else ROUND_HALF_UP)
+        label = 'Scenario · Partial' if partial else 'Scenario'
+        missing = ' Full estimate unknown because recorded usage is incomplete.' if partial else ''
+        return (f'<strong>{amount}</strong><details class="cost-status"><summary>{label}</summary>'
+                f'<p>${low:.2f} all-cached; {amount} no-cache. These are hypothetical tariff scenarios, '
+                f'not bounds on charges.{missing}</p></details>')
+    if status == 'complete':
+        return f'<strong>{amount}</strong><span class="cost-status">Complete</span>'
+    if use_partial_low:
+        low = Decimal(cost['mean_cost_low_usd']).quantize(Decimal('.01'), rounding=ROUND_FLOOR)
+        amount = f'${low:.2f}'
+    if model == RIPPLE_MODEL:
+        detail = f'{amount} is a lower bound on the conditional reported-usage estimate, not the invoice. Full estimate and fees are unknown.'
+    else:
+        detail = f'{amount} on retained usage; full estimate unknown.'
+    return (f'<strong>{amount}</strong><details class="cost-status"><summary>Partial</summary>'
+            f'<p>{detail}</p></details>')
+
+
+def render_chart(rows, costs, five=()):
     # Goal achievement includes strict-quality cases: overlay, never add the rates.
     by_model = {r['model']: r for r in costs['models']}
     bars = []
     incomplete_five = {p['model'] for p in five if any(
         o['incomplete_usage'] for o in p['observations'])}
-    for rank, row in enumerate(rows, 1):
+    for row in rows:
         quality = Decimal(row.quality.numerator) * 100 / row.quality.denominator
         goal = Decimal(row.goal.numerator) * 100 / row.goal.denominator
         label = '<code>' + escape(row.label) + '</code>'
-        if packet:
-            label = '<span>' + label + '</span>'
-        cost = ('Unavailable' if row.model == ASTRA63_MODEL and row.model not in by_model
-                else escape(money(by_model[row.model])))
-        if row.model in incomplete_five:
-            low = Decimal(by_model[row.model]['mean_cost_low_usd'])
-            cost = f'${low.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
+        estimate = by_model.get(row.model) if row.model == ASTRA63_MODEL else by_model[row.model]
+        cost = render_cost(row.model, estimate, row.model in incomplete_five)
         bars.append('<li class="chart-row"><div class="chart-model">'
-            f'<span class="chart-rank" aria-hidden="true">{rank:02d}</span>'
-            + label + '</div>'
+            + label + render_coverage(row.observations) + '</div>'
             '<span class="bar" aria-hidden="true"><svg viewBox="0 0 100 16" preserveAspectRatio="none">'
             f'<rect class="goal-fill" width="{goal:.10f}" height="16"/>'
             f'<rect class="quality-fill" width="{quality:.10f}" height="16"/>'
@@ -858,25 +950,19 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
             '<strong>' + percent(row.quality) + '</strong></span>'
             '<span class="chart-stat goal-stat"><span class="metric-label">Tasks solved</span>'
             '<strong>' + percent(row.goal) + '</strong></span>'
-            '<span class="chart-stat chart-cost"><span class="metric-label">Est. run cost</span>'
-            '<strong>' + cost + '</strong></span></li>')
-    if fable:
-        rate_note = 'Percentages follow the per-model methodology in Methodology &amp; sources below.'
-    elif packet:
-        rate_note = 'Both are average percentages across one or two observations.'
-    else:
-        rate_note = 'Both are average percentages across two observations.'
+            '<div class="chart-stat chart-cost"><span class="metric-label">Est. run cost</span>'
+            + cost + '</div></li>')
     chart = ('<figure class="leaderboard" aria-labelledby="chart-title" aria-describedby="chart-note method">'
             '<figcaption id="chart-title">Quality, tasks solved &amp; cost</figcaption>'
             '<div class="chart-key"><span><i class="quality-key" aria-hidden="true"></i>Strict quality</span>'
             '<span><i class="goal-key" aria-hidden="true"></i>Tasks solved</span>'
             f'<span class="chart-sort">{len(rows)} models · sorted by quality</span></div>'
             '<p id="chart-note">Mint shows cases passing all quality checks. The blue endpoint shows tasks solved '
-            f'(goal achieved), including those passing all checks. {rate_note}</p>'
+            '(goal achieved), including those passing all checks. Cost labels refer to reported usage, not invoices.</p>'
             '<div class="chart-header" aria-hidden="true"><span>Model</span>'
             '<span class="chart-axis"><span>0%</span><span>50%</span><span>100%</span></span>'
             '<span>Quality ↓</span><span>Tasks solved</span><span>Est. run cost</span></div>'
-            '<ol class="chart">' + ''.join(bars) + '</ol></figure>')
+            '<ul class="chart" role="list">' + ''.join(bars) + '</ul></figure>')
 
     return chart
 
@@ -901,102 +987,66 @@ def five_cost_scope(packets):
 
 def render(rows=None):
     intake = load_astra63()
-    return _render(rows, intake[0] if intake else None)
+    return _render(*preview_data(intake[0] if intake else None, rows))
 
 
-def _render(rows, astra63):
+def preview_data(astra63, rows=None):
     rows = average_rows(rows)
     costs = load_costs(r.model for r in rows)
     packet = load_selected_six()
     if packet:
         costs = combined_costs(costs)
-        rows = sorted(rows + selected_averages(packet), key=average_order)
-    november = load_november()
-    if november:
-        rows = sorted(rows + [november_average(november)], key=average_order)
-        costs = dict(costs, models=costs['models'] + [november_cost(november)])
-    carbon = load_carbon()
-    if carbon:
-        rows = sorted(rows + [november_average(carbon)], key=average_order)
-        costs = dict(costs, models=costs['models'] + [november_cost(carbon)])
-    fable = load_fable()
-    if fable:
-        row, cost = fable_summary(fable)
-        rows = sorted(rows + [row], key=average_order)
-        costs = dict(costs, models=costs['models'] + [cost])
-    openai62 = load_openai62()
-    for new in openai62:
-        rows = sorted(rows + [november_average(new)], key=average_order)
-        costs = dict(costs, models=costs['models'] + [november_cost(new)])
-    five = load_five()
-    for new in five:
-        rows = sorted(rows + [november_average(new)], key=average_order)
-        costs = dict(costs, models=costs['models'] + [november_cost(new)])
-    note = ('Known 44-case campaign estimates including known retries, not invoices. Some estimates have incomplete recorded usage. '
-            + costs['assumptions'])
+        rows.extend(selected_averages(packet))
+    november, fable, carbon = load_november(), load_fable(), load_carbon()
+    openai62, five = load_openai62(), load_five()
+    for new in (november, fable, carbon, *openai62, *five):
+        if new:
+            rows.append(november_average(new))
+            costs['models'].append(november_cost(new))
     if astra63:
         rows, costs = add_astra63(rows, costs, astra63)
+    return sorted(rows, key=average_order), costs, packet, november, fable, carbon, openai62, five, astra63
+
+
+def _render(rows, costs, packet, november, fable, carbon, openai62, five, astra63):
+    note = ('Known 44-case campaign estimates including known retries, not invoices. Some estimates have incomplete recorded usage. '
+            + costs['assumptions'])
     template = (ROOT / 'tools/template.html').read_text()
+    template = template.replace('21 models', f'{len(rows)} models').replace('<strong>21</strong>', f'<strong>{len(rows)}</strong>', 1)
     if packet:
         note = SELECTED_COST_SCOPE + costs['assumptions']
-        template = re.sub(r'(?<![\d.])\b21 models\b', f'{len(rows)} models', template).replace('<strong>21</strong>', f'<strong>{len(rows)}</strong>')
-        template = template.replace('two original per-observation rates', 'one or two original per-observation rates')
-        template = template.replace('with heterogeneous settings:', 'with heterogeneous runtime/evaluator versions and provider settings:')
-        template = template.replace('descriptive, not a controlled ranking.',
-            'descriptive, not a controlled ranking. For the original 21, two-rate means are retained; '
-            'the six additional models have one observation each. Rates are conditional on scored coverage; '
-            'technical exclusions and interrupted aborts are not quality failures. '
-            'Compliance 0.3.0 applies to the additional observations; historical grades remain frozen.')
+        disclosure = 'Compliance 0.3.0 applies to the selected-six observations; historical grades remain frozen. '
         if packet['schema_version'] == 2:
-            template = template.replace('Compliance 0.3.0 applies',
-                'Corrected technical attempts replace only excluded or aborted original cells within the same observation; source revisions and admission registry mappings differ across original and correction attempts. Compliance 0.3.0 applies')
+            disclosure += ('Corrected technical attempts replace only excluded or aborted original cells within the same observation; '
+                           'source revisions and admission registry mappings differ across original and correction attempts. '
+                           'Scoring coverage includes admitted technical corrections where applicable. '
+                           f'See <a href="./{SELECTED_SIX_FILE}">selected-six provenance</a> for pre-correction coverage. ')
+        template = template.replace('Original reported grades', disclosure + 'Original reported grades')
         template = template.replace('cost aggregates</a>,', 'cost aggregates</a> and <a href="./' + SELECTED_SIX_FILE + '">additional model aggregates</a>,')
     if packet:
         template = template.replace('additional model aggregates</a>,', 'additional model aggregates</a> and <a href="./' + SELECTED_COST_FILE + '">current cost aggregates and assumptions</a>,')
     if november:
         note = NOVEMBER_COST_SCOPE + note
-        template = re.sub(r'(?<![\d.])\b21 models\b', f'{len(rows)} models', template).replace('<strong>21</strong>', f'<strong>{len(rows)}</strong>')
         template = template.replace('<footer>', '<footer><p><a href="./' + NOVEMBER_FILE + '">November observation aggregates</a></p>')
     if fable:
         note = FABLE_COST_SCOPE + note
-        template = template.replace('Unweighted average of one or two original per-observation rates,',
-            'Fable 5.2 uses the best-quality of two runs (one whole observation); other models retain averages,')
-        template = template.replace('Unweighted average of two original per-observation rates,',
-            'Fable 5.2 uses the best-quality of two runs (one whole observation); other models retain averages,')
-        template = template.replace('Download model averages (JSON)', 'Download model summaries (JSON)')
-        template = template.replace('/ Model averages', '/ Model summaries')
-        template = re.sub(r'(?<![\d.])\b\d+ models\b', f'{len(rows)} models', template)
-        template = re.sub(r'<strong>\d+</strong>', f'<strong>{len(rows)}</strong>', template, count=1)
+        best, selected_cost = fable_summary(fable)
+        selected = select_fable_observation(fable)
+        template = template.replace('Original reported grades',
+            f'Fable 5.2 historical best-quality observation (not used as the primary summary): '
+            f'{escape(selected["id"])}, {percent(best.quality)} strict, {percent(best.goal)} tasks solved, '
+            f'{money(selected_cost)} estimated cost' + (' (partial usage)' if selected_cost['incomplete_usage'] else '')
+            + '. Original reported grades')
         template = template.replace('<footer>', '<footer><p><a href="./' + FABLE_FILE + '">Fable observation aggregates</a></p>')
     if carbon:
         note = CARBON_COST_SCOPE + note
-        template = re.sub(r'(?<![\d.])\b\d+ models\b', f'{len(rows)} models', template)
-        template = re.sub(r'<strong>\d+</strong>', f'<strong>{len(rows)}</strong>', template, count=1)
         template = template.replace('<footer>', '<footer><p><a href="./' + CARBON_FILE + '">Carbon observation aggregates</a></p>')
     if openai62:
         note = OPENAI62_COST_SCOPE + ' '.join(p['cost_assumptions'] for p in openai62) + ' ' + note
-        template = re.sub(r'(?<![\d.])\b\d+ models\b', f'{len(rows)} models', template)
-        template = re.sub(r'<strong>\d+</strong>', f'<strong>{len(rows)}</strong>', template, count=1)
-        if not packet:
-            template = template.replace('two original per-observation rates', 'one or two original per-observation rates')
-            template = template.replace('descriptive, not a controlled ranking.',
-                'descriptive, not a controlled ranking. OpenAI 6.2 models have one observation each.')
-        template = template.replace('other models retain averages,', 'other models retain their existing aggregation,')
-        if fable and not packet:
-            template = template.replace('other models retain their existing aggregation,',
-                'other models use one or two observations as applicable,')
-        template = template.replace('the six additional models have one observation each.',
-            'the six additional models and both OpenAI 6.2 models have one observation each.')
         for new in openai62:
             template = template.replace('<footer>', '<footer><p><a href="./' + OPENAI62_FILES[new['model']] + '">' + escape(new['model']) + ' observation aggregates</a> · <a href="' + UPSTREAM + '/tree/' + new['source_revision'] + '">actual source revision</a></p>')
     if five:
         note = five_cost_scope(five) + note
-        template = re.sub(r'(?<![\d.])\b\d+ models\b', f'{len(rows)} models', template)
-        template = re.sub(r'<strong>\d+</strong>', f'<strong>{len(rows)}</strong>', template, count=1)
-        template = template.replace('two original per-observation rates', 'one or two original per-observation rates')
-        template = template.replace('other models retain averages,', 'other models retain their existing aggregation,')
-        template = template.replace('descriptive, not a controlled ranking.',
-            'descriptive, not a controlled ranking. Additional intake models use one observation each.')
         for new in five:
             refs = ''.join(' · <a href="' + UPSTREAM + '/tree/' + revision + '">additional technical source ' + revision + ' for ' + escape(new['model']) + '</a>'
                            for revision in new.get('additional_source_revisions', []))
@@ -1007,35 +1057,13 @@ def _render(rows, astra63):
             template = template.replace('<footer>', '<footer><p><a href="./' + FIVE_FILES[new['model']] + '">' + escape(new['model']) + ' observation aggregates (JSON)</a> · <a href="' + UPSTREAM + '/tree/' + new['source_revision'] + '">' + source + ' for ' + escape(new['model']) + '</a>' + refs + '</p>')
     if astra63:
         note = astra63_cost_note(astra63) + note
-        template = re.sub(r'(?<![\d.])\b\d+ models\b', f'{len(rows)} models', template)
-        template = re.sub(r'<strong>\d+</strong>', f'<strong>{len(rows)}</strong>', template, count=1)
-        template = template.replace('Unweighted average of two original per-observation rates',
-                                    'Unweighted average of one or two original per-observation rates')
-        template = template.replace('descriptive, not a controlled ranking.',
-            'descriptive, not a controlled ranking. ' + ASTRA63_METHOD)
         pricing_link = (f' · <a href="{ASTRA63_PRICE_URL}">OpenAI model pricing</a>'
                         if astra63['cost'] is not None else '')
         template = template.replace('<footer>', '<footer><p><a href="./' + ASTRA63_FILE + '">' + ASTRA63_MODEL
             + ' observation aggregate (JSON)</a> · <a href="' + UPSTREAM + '/tree/' + astra63['public_base_revision']
             + '">public base revision for ' + ASTRA63_MODEL + '</a> · evaluated with a separate provider adapter overlay'
             + ' · Responses API; low reasoning and default service tier requested.' + pricing_link + '</p>', 1)
-    chart = render_chart(rows, costs, packet, fable, five)
-    if openai62:
-        for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',
-                     'Both are average percentages across one or two observations.',
-                     'Both are average percentages across two observations.'):
-            chart = chart.replace(text,
-                'OpenAI 6.2 percentages use one observation; other percentages follow the per-model methodology in Methodology &amp; sources below.')
-    if five:
-        for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',
-                     'Both are average percentages across one or two observations.',
-                     'Both are average percentages across two observations.',
-                     'OpenAI 6.2 percentages use one observation; other percentages follow the per-model methodology in Methodology &amp; sources below.'):
-            chart = chart.replace(text, 'Percentages follow the per-model methodology in Methodology &amp; sources below; additional intake models use one observation each.')
-    if astra63:
-        chart = chart.replace('Both are average percentages across two observations.',
-            'Percentages follow the per-model methodology in Methodology &amp; sources below.')
-        chart = chart.replace('</p><div class="chart-header"', ' ' + ASTRA63_METHOD + '</p><div class="chart-header"', 1)
+    chart = render_chart(rows, costs, five)
     for key, value in {'DOC': DOC, 'SHA': SHA, 'UPSTREAM': UPSTREAM,
                        'STYLE_VERSION': sha256((ROOT / 'tools/style.css').read_bytes()).hexdigest()[:12],
                        'RESULTS': chart, 'COST_NOTE': escape(note)}.items():
@@ -1043,8 +1071,8 @@ def _render(rows, astra63):
     # Keep the full audit material together, closed by default, below the chart.
     method = re.search(r'<p id="method">(.*?)</p>', template).group(1)
     template = template.replace('<p id="method">' + method + '</p>',
-        '<p id="method">Exploratory results from synthetic cases, not a controlled ranking. '
-        'Run settings and coverage vary; costs are estimates, not invoices.</p>', 1)
+        '<p id="method">Each score is an unweighted mean of per-observation rates on scored cases, not a pooled case rate. '
+        'Runtime, evaluator, provider settings and scored subsets vary: these results are descriptive, not a controlled ranking.</p>', 1)
     footer = re.search(r'<footer>(.*?)</footer>', template).group(1)
     brand = re.search(r'<div class="brand">.*?</div>', footer).group(0)
     provenance = footer.replace(brand, '', 1)
@@ -1058,82 +1086,86 @@ def _render(rows, astra63):
     return template
 
 
+def cost_summary(row, cost):
+    model = row.model
+    estimates = {
+        **dict.fromkeys(SELECTED_SIX_ROUTES, (SELECTED_COST_FILE, SELECTED_COST_DIGEST)),
+        NOVEMBER_MODEL: (NOVEMBER_FILE, NOVEMBER_DIGEST),
+        FABLE_MODEL: (FABLE_FILE, FABLE_DIGEST),
+        CARBON_MODEL: (CARBON_FILE, CARBON_DIGEST),
+        ASTRA63_MODEL: (ASTRA63_FILE, ASTRA63_DIGEST),
+        **{m: (name, OPENAI62_DIGESTS[m]) for m, name in OPENAI62_FILES.items()},
+        **{m: (name, FIVE_DIGESTS[m]) for m, name in FIVE_FILES.items()},
+    }
+    filename, digest = estimates.get(model, ('AVERAGE_COSTS.json', COST_DIGEST))
+    status = cost_status(cost)
+    ids = [o['id'] for o in row.observations] if cost is not None else []
+    scope = ('retained_usage_tariff_scenarios' if status == 'scenario' else
+             'conditional_reported_usage_lower_bound' if model == RIPPLE_MODEL else
+             'retained_usage' if status == 'partial' else
+             'complete_reported_usage' if status == 'complete' else None)
+    summary = dict(status=status, estimate_scope=scope, source=dict(packet=filename, sha256=digest),
+        aggregation_method='arithmetic_mean_per_observation' if cost is not None else None,
+        observation_ids=ids, observation_count=len(ids))
+    if status == 'scenario' and cost is not None:
+        summary['usage_status'] = 'partial' if cost['incomplete_usage'] else 'complete'
+    return summary
+
+
 def summary_row(row, cost) -> dict:
-    return dict(model=row.model, average_quality_percent=percent(row.quality),
+    rule = dict(aggregation_method='unweighted_mean_of_observation_rates',
+                observation_ids=[o['id'] for o in row.observations], observation_count=len(row.observations))
+    return dict(model=row.model, metric_aggregation=dict(quality=rule, goal=rule),
+        average_quality_percent=percent(row.quality),
         average_goal_achieved_percent=percent(row.goal),
         quality_rate={'numerator': row.quality.numerator, 'denominator': row.quality.denominator},
         goal_rate={'numerator': row.goal.numerator, 'denominator': row.goal.denominator},
-        average_full_run_estimate=cost)
+        average_full_run_estimate=cost, cost_summary=cost_summary(row, cost),
+        observation_count=len(row.observations),
+        observations=[{**{k: o.get(k) for k in ('id', *COVERAGE_FIELDS, 'goal_completed', 'reliable')},
+                       **{k: o[k] for k in ('estimated_cost_low_usd', 'estimated_cost_high_usd', 'incomplete_usage',
+                                           'original_coverage') if k in o}}
+                      for o in row.observations])
 
 
 def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=(), astra63=None):
     by_model = {r['model']: r for r in costs['models']}
-    value = {'schema_version': 1,
-        'method': 'Unweighted mean of two original per-observation rates; exact rational arithmetic.',
+    value = {'schema_version': 2,
+        'method': 'Unweighted mean of per-observation rates on scored cases; exact rational arithmetic, not a pooled case rate.',
         'cost_assumptions': costs['assumptions'],
         'models': [summary_row(r, by_model.get(r.model) if r.model == ASTRA63_MODEL else by_model[r.model]) for r in rows]}
     if packet:
         value['cost_assumptions'] = SELECTED_COST_SCOPE + costs['assumptions']
-        value['method'] = 'Unweighted mean of one or two original per-observation rates; exact rational arithmetic.'
         if packet['schema_version'] == 2:
-            value['method'] = ('Unweighted mean of one or two per-observation rates; '
-                'technical corrections replace original technical cells; exact rational arithmetic.')
+            value['method'] += (' Technical corrections replace only excluded or aborted cells within an observation. '
+                'Observation counts describe scoring coverage, including admitted technical corrections where applicable. '
+                'See original_coverage and selected_six_provenance for pre-correction counts where available.')
         value['selected_six_cost_provenance'] = dict(packet=SELECTED_COST_FILE, sha256=SELECTED_COST_DIGEST)
         value['selected_six_provenance'] = dict(packet=SELECTED_SIX_FILE, sha256=SELECTED_SIX_DIGEST,
             **{k: v for k, v in packet.items() if k != 'models'})
-        for row in value['models']:
-            row['observation_count'] = 1 if row['model'] in SELECTED_SIX_ROUTES else 2
     if november:
         value['cost_assumptions'] = NOVEMBER_COST_SCOPE + value['cost_assumptions']
         value['november_provenance'] = dict(packet=NOVEMBER_FILE, sha256=NOVEMBER_DIGEST,
             **{k: v for k, v in november.items() if k != 'observations'})
-        for row in value['models']:
-            if row['model'] == NOVEMBER_MODEL:
-                row['observation_count'] = 2
     if fable:
-        value['method'] += ' Fable 5.2 instead uses one whole best-quality observation of two, ordered by exact quality rate, goal rate, then observation ID.'
         value['cost_assumptions'] = FABLE_COST_SCOPE + value['cost_assumptions']
         value['fable_provenance'] = dict(packet=FABLE_FILE, sha256=FABLE_DIGEST,
             **{k: v for k, v in fable.items() if k != 'observations'})
-        for row in value['models']:
-            if row['model'] == FABLE_MODEL:
-                row.update(aggregation_method='best_quality_observation',
-                    selected_observation_id=select_fable_observation(fable)['id'],
-                    available_observation_count=len(fable['observations']), observation_count=1)
     if carbon:
         value['cost_assumptions'] = CARBON_COST_SCOPE + value['cost_assumptions']
         value['carbon_provenance'] = dict(packet=CARBON_FILE, sha256=CARBON_DIGEST,
             **{k: v for k, v in carbon.items() if k != 'observations'})
-        for row in value['models']:
-            if row['model'] == CARBON_MODEL:
-                row['observation_count'] = 2
     if openai62:
-        if not packet:
-            value['method'] = value['method'].replace('mean of two original per-observation rates',
-                                                       'mean of one or two original per-observation rates')
-        value['method'] += ' Each OpenAI 6.2 model uses one observation.'
         value['cost_assumptions'] = OPENAI62_COST_SCOPE + ' '.join(p['cost_assumptions'] for p in openai62) + ' ' + value['cost_assumptions']
         value['openai62_provenance'] = [dict(packet=OPENAI62_FILES[p['model']],
             sha256=OPENAI62_DIGESTS[p['model']], source_url=f"{UPSTREAM}/tree/{p['source_revision']}", **{k:v for k,v in p.items() if k != 'observations'}) for p in openai62]
-        for row in value['models']:
-            if row['model'] in OPENAI62_FILES:
-                row['observation_count'] = 1
     if five:
-        if not packet:
-            value['method'] = value['method'].replace('mean of two original per-observation rates',
-                                                       'mean of one or two original per-observation rates')
-        value['method'] += ' Each additional intake model uses one observation.'
         value['cost_assumptions'] = five_cost_scope(five) + value['cost_assumptions']
         value['five_provenance'] = [dict(packet=FIVE_FILES[p['model']],
             sha256=FIVE_DIGESTS[p['model']], source_url=f"{UPSTREAM}/tree/{p['source_revision']}",
             source_urls=[f"{UPSTREAM}/tree/{revision}" for revision in [p['source_revision']] + p.get('additional_source_revisions', [])],
             **{k: v for k, v in p.items() if k != 'observations'}) for p in five]
-        for row in value['models']:
-            if row['model'] in FIVE_FILES:
-                row['observation_count'] = 1
     if astra63:
-        value['method'] = value['method'].replace('mean of two original per-observation rates',
-            'mean of one or two original per-observation rates') + ' ' + ASTRA63_METHOD
         value['cost_assumptions'] = astra63_cost_note(astra63) + value['cost_assumptions']
         value['astra63_provenance'] = dict(packet=ASTRA63_FILE, sha256=ASTRA63_DIGEST,
             public_base_url=f"{UPSTREAM}/tree/{astra63['public_base_revision']}",
@@ -1142,10 +1174,12 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
     value['models'] = []
     for row in sorted(rows, key=average_order):
         summary = summaries[row.model]
+        if fable and row.model == FABLE_MODEL:
+            summary['best_quality_observation'] = select_fable_observation(fable)
         if row.model in OPENAI_API_MODELS:
             summary.update(model=row.label, canonical_model=row.model, access_mode='api')
         if astra63 and row.model == ASTRA63_MODEL:
-            summary.update(canonical_model=row.model, access_mode='api', observation_count=1)
+            summary.update(canonical_model=row.model, access_mode='api')
         value['models'].append(summary)
     return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
 
@@ -1153,37 +1187,10 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
 def outputs():
     intake = load_astra63()
     astra63 = intake[0] if intake else None
-    rows = average_rows()
-    costs = load_costs(r.model for r in rows)
-    packet = load_selected_six()
-    if packet:
-        costs = combined_costs(costs)
-        rows = sorted(rows + selected_averages(packet), key=average_order)
-    november = load_november()
-    if november:
-        rows = sorted(rows + [november_average(november)], key=average_order)
-        costs = dict(costs, models=costs['models'] + [november_cost(november)])
-    carbon = load_carbon()
-    if carbon:
-        rows = sorted(rows + [november_average(carbon)], key=average_order)
-        costs = dict(costs, models=costs['models'] + [november_cost(carbon)])
-    fable = load_fable()
-    if fable:
-        row, cost = fable_summary(fable)
-        rows = sorted(rows + [row], key=average_order)
-        costs = dict(costs, models=costs['models'] + [cost])
-    openai62 = load_openai62()
-    for new in openai62:
-        rows = sorted(rows + [november_average(new)], key=average_order)
-        costs = dict(costs, models=costs['models'] + [november_cost(new)])
-    five = load_five()
-    for new in five:
-        rows = sorted(rows + [november_average(new)], key=average_order)
-        costs = dict(costs, models=costs['models'] + [november_cost(new)])
-    if astra63:
-        rows, costs = add_astra63(rows, costs, astra63)
-    files = {'index.html': _render(None, astra63).encode(),
-            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five, astra63),
+    data = preview_data(astra63)
+    _, _, packet, november, fable, carbon, openai62, five, _ = data
+    files = {'index.html': _render(*data).encode(),
+            'MODEL_AVERAGES.json': aggregate_data(*data),
             'REPEAT_20261024.json': (ROOT / 'source/REPEAT_20261024.json').read_bytes(),
             'GEMINI_AGGREGATES.json': (ROOT / 'source/GEMINI_AGGREGATES.json').read_bytes(),
             'favicon.svg': (ROOT / 'tools/favicon.svg').read_bytes(),

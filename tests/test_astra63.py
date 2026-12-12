@@ -136,7 +136,7 @@ class Astra63Tests(unittest.TestCase):
         self.assertIn('public base revision for gpt-6.3-astra', page)
         self.assertIn('separate provider adapter overlay', page)
         self.assertNotIn('evaluated source revision for gpt-6.3-astra', page)
-        self.assertIn('one scored Same44 API observation', page)
+        self.assertIn(f'<code>{MODEL}</code><details class="chart-coverage"><summary>1 observation</summary>', page)
         html_row = next(x for x in page.split('<li class="chart-row">') if f'<code>{MODEL}</code>' in x)
         if value['cost'] is None:
             self.assertIsNone(row['average_full_run_estimate'])
@@ -232,10 +232,12 @@ class Astra63Tests(unittest.TestCase):
         self.assertEqual(row['average_full_run_estimate'], dict(model=MODEL,
             pricing_basis=basis, incomplete_usage=False,
             mean_cost_low_usd='35.48', mean_cost_high_usd='35.48'))
+        self.assertEqual(row['cost_summary']['status'], 'complete')
+        self.assertEqual(row['cost_summary']['estimate_scope'], 'complete_reported_usage')
 
         page = outputs['index.html'].decode()
         html_row = page.split(f'<code>{MODEL}</code>', 1)[1].split('</li>', 1)[0]
-        self.assertIn('<strong>$35.48</strong>', html_row)
+        self.assertIn('<strong>$35.48</strong><span class="cost-status">Complete</span>', html_row)
         self.assertNotIn('Unavailable', html_row)
         note, boundary, _ = report['cost_assumptions'].partition('Additional fees are unknown; this is not an invoice. ')
         self.assertTrue(note.startswith(f'{MODEL}: '))

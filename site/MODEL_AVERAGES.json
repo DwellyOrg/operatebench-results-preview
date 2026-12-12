@@ -1,10 +1,26 @@
 {
-  "schema_version": 1,
-  "method": "Unweighted mean of one or two per-observation rates; technical corrections replace original technical cells; exact rational arithmetic. Fable 5.2 instead uses one whole best-quality observation of two, ordered by exact quality rate, goal rate, then observation ID. Each OpenAI 6.2 model uses one observation. Each additional intake model uses one observation. gpt-6.3-astra uses one scored Same44 API observation.",
-  "cost_assumptions": "gpt-6.3-astra: one pre-tax USD estimate from complete reported usage at OpenAI Standard short-context token rates, including cache reads and TTL-based cache writes, for all run attempts including any technical recovery, excluding separate diagnostics. Additional fees are unknown; this is not an invoice. For gemini-4-hydrogen, gemini-4-neon, low thinking was requested; the served setting is not independently attested. gemini-4-hydrogen, gemini-4-neon: One observation on the same 44 cases. Low thinking requested on the native Google API. Estimated pre-tax USD from reported input, implicit cache and output tokens at published Standard rates; thinking is counted once within output. All attempts included. No paid grounding tools. Additional fees are unknown; this is not an invoice. muse-ember-1.0: One observation on the same 44 cases. Minimal reasoning requested on the native Meta Responses API. Conditional pre-tax estimate from reported input, cached input and output tokens at published Standard tariffs. The default service tier echo does not independently attest account billing mode. All 45 attempts included, including 52 responses from the retained unscored technical attempt. Reasoning is counted once within output. Additional fees and invoice totals are unknown. Technical correction used a linked later source revision with unchanged Core, instructions, evaluator and cases. ricursiveAI/Ripple-65B-Preview-NVFP4: One observation on the same 44 cases using native River generation and provider-default reasoning. Conditional conservative token estimate uses the published native sampling tariff captured on 19 November 2026: 1 USD per million input tokens and 3 USD per million output tokens. Cached input is not discounted because native scalar presence is indeterminate; separate reasoning usage is unavailable. Reported usage from all 51 retained attempts is included. The displayed lower bound applies to this conservative reported-usage estimate, not to actual charges or the invoice. Interrupted and excluded attempts retain unknown usage and liability; unknown reservation exposure is not added to observed cost. Full cost, fees and invoice remain unknown. Native responses do not independently attest returned model identity or reasoning mode. Every scored record was replayed with its original evaluator. Technical attempts retain both actual public source revisions. One observation is not a statistical performance estimate. moonshotai/Kimi-K3.1-Pro: One observation on the same 44 cases with reasoning off. Reported token estimate uses River published input and output prices captured on 19 November 2026. All reported cached input and reasoning output counters were zero. The observed amount includes retained usage from all 89 attempts and is a lower bound on the reported usage estimate, not an upper bound on total cost. The 41 unpriced rate limit responses and four interrupted attempts retain unknown usage and liability; one interrupted request has no journal reservation. Unknown reservation exposure is not added to observed cost. Additional fees and invoice are unknown. Results from one observation are not a statistical performance estimate. Later corrections used their original frozen source and evaluator. nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4: Pre-tax reported-usage estimate at River published inference rates: USD 0.07 ordinary input, USD 0.024 cached input and USD 0.37 output per million tokens. All original cases and their recorded requests are included. Additional fees and the invoice are unknown. Reasoning was requested off; the served setting was not independently attested. OpenAI 6.2 costs estimate known recorded token usage at Standard and cache-TTL rates for one 44-case observation with declared technical-recovery inclusion. Missing usage remains unknown; no extrapolation is applied. These are estimates, not invoices. gpt-6.2-astra: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 1.7911276 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. gpt-6.2-sol: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 0.4501136 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. Carbon costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. Fable costs use the selected best-quality observation’s reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. November costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. The original 21 retain historical campaign tariffs and River owner scenarios, including known retries. Some estimates have incomplete recorded usage. The six additional estimates use official current API rates as of 2026-10-30; gpt-6.1-terra covers complete recorded usage. claude-haiku-5-5, mistral-large-4, grok-4.7, GLM-5.3, moonshotai/Kimi-K3 cover retained recorded usage only; missing usage is excluded. All costs are estimates, not invoices. For the original 21 only: River uses owner-selected $0.12/$0.01/$0.50 per million input/cached-input/output tokens; ranges compare hypothetical all-cached versus no-cache usage. Other estimates retain campaign tariffs.",
+  "schema_version": 2,
+  "method": "Unweighted mean of per-observation rates on scored cases; exact rational arithmetic, not a pooled case rate. Technical corrections replace only excluded or aborted cells within an observation. Observation counts describe scoring coverage, including admitted technical corrections where applicable. See original_coverage and selected_six_provenance for pre-correction counts where available.",
+  "cost_assumptions": "gpt-6.3-astra: one pre-tax USD estimate from complete reported usage at OpenAI Standard short-context token rates, including cache reads and TTL-based cache writes, for all run attempts including any technical recovery, excluding separate diagnostics. Additional fees are unknown; this is not an invoice. For gemini-4-hydrogen, gemini-4-neon, low thinking was requested; the served setting is not independently attested. gemini-4-hydrogen, gemini-4-neon: One observation on the same 44 cases. Low thinking requested on the native Google API. Estimated pre-tax USD from reported input, implicit cache and output tokens at published Standard rates; thinking is counted once within output. All attempts included. No paid grounding tools. Additional fees are unknown; this is not an invoice. muse-ember-1.0: One observation on the same 44 cases. Minimal reasoning requested on the native Meta Responses API. Conditional pre-tax estimate from reported input, cached input and output tokens at published Standard tariffs. The default service tier echo does not independently attest account billing mode. All 45 attempts included, including 52 responses from the retained unscored technical attempt. Reasoning is counted once within output. Additional fees and invoice totals are unknown. Technical correction used a linked later source revision with unchanged Core, instructions, evaluator and cases. ricursiveAI/Ripple-65B-Preview-NVFP4: One observation on the same 44 cases using native River generation and provider-default reasoning. Conditional conservative token estimate uses the published native sampling tariff captured on 19 November 2026: 1 USD per million input tokens and 3 USD per million output tokens. Cached input is not discounted because native scalar presence is indeterminate; separate reasoning usage is unavailable. Reported usage from all 51 retained attempts is included. The displayed lower bound applies to this conservative reported-usage estimate, not to actual charges or the invoice. Interrupted and excluded attempts retain unknown usage and liability; unknown reservation exposure is not added to observed cost. Full cost, fees and invoice remain unknown. Native responses do not independently attest returned model identity or reasoning mode. Every scored record was replayed with its original evaluator. Technical attempts retain both actual public source revisions. One observation is not a statistical performance estimate. moonshotai/Kimi-K3.1-Pro: One observation on the same 44 cases with reasoning off. Reported token estimate uses River published input and output prices captured on 19 November 2026. All reported cached input and reasoning output counters were zero. The observed amount includes retained usage from all 89 attempts and is a lower bound on the reported usage estimate, not an upper bound on total cost. The 41 unpriced rate limit responses and four interrupted attempts retain unknown usage and liability; one interrupted request has no journal reservation. Unknown reservation exposure is not added to observed cost. Additional fees and invoice are unknown. Results from one observation are not a statistical performance estimate. Later corrections used their original frozen source and evaluator. nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4: Pre-tax reported-usage estimate at River published inference rates: USD 0.07 ordinary input, USD 0.024 cached input and USD 0.37 output per million tokens. All original cases and their recorded requests are included. Additional fees and the invoice are unknown. Reasoning was requested off; the served setting was not independently attested. OpenAI 6.2 costs estimate known recorded token usage at Standard and cache-TTL rates for one 44-case observation with declared technical-recovery inclusion. Missing usage remains unknown; no extrapolation is applied. These are estimates, not invoices. gpt-6.2-astra: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 1.7911276 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. gpt-6.2-sol: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 0.4501136 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. Carbon costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. Fable headline cost is the arithmetic mean of the reported-usage cost estimates from two 44-case observations (observation-1 and observation-2), expressed per run at official current tariffs. Separate protocol and SDK canaries are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. November costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. The original 21 retain historical campaign tariffs and River owner scenarios, including known retries. Some estimates have incomplete recorded usage. The six additional estimates use official current API rates as of 2026-10-30; gpt-6.1-terra covers complete recorded usage. claude-haiku-5-5, mistral-large-4, grok-4.7, GLM-5.3, moonshotai/Kimi-K3 cover retained recorded usage only; missing usage is excluded. All costs are estimates, not invoices. For the original 21 only: River uses owner-selected $0.12/$0.01/$0.50 per million input/cached-input/output tokens; ranges compare hypothetical all-cached versus no-cache usage. Other estimates retain campaign tariffs.",
   "models": [
     {
       "model": "gpt-6.2-sol",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "97.7%",
       "average_goal_achieved_percent": "97.7%",
       "quality_rate": {
@@ -22,12 +38,55 @@
         "mean_cost_low_usd": "9.5845606",
         "mean_cost_high_usd": "9.5845606"
       },
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "GPT_6_2_SOL.json",
+          "sha256": "b8c1bbd42241d29b0e9dc57f493107b0cdcedd2a11e97a4d8fd3c1e9e195f630"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
       "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 43,
+          "reliable": 43,
+          "estimated_cost_low_usd": "9.5845606",
+          "estimated_cost_high_usd": "9.5845606",
+          "incomplete_usage": false
+        }
+      ],
       "canonical_model": "gpt-6.2-sol",
       "access_mode": "api"
     },
     {
       "model": "gpt-6.3-astra",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "97.7%",
       "average_goal_achieved_percent": "97.7%",
       "quality_rate": {
@@ -45,12 +104,54 @@
         "mean_cost_low_usd": "35.48",
         "mean_cost_high_usd": "35.48"
       },
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "GPT_6_3_ASTRA.json",
+          "sha256": "79b252d17cfdd8bad31001feaf633c6cef9e908f4fefdd796f9718dcc42954c5"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
       "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 43,
+          "reliable": 43
+        }
+      ],
       "canonical_model": "gpt-6.3-astra",
       "access_mode": "api"
     },
     {
       "model": "gemini-4-carbon",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1",
+            "observation-2"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1",
+            "observation-2"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "96.6%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -68,10 +169,68 @@
         "mean_cost_low_usd": "95.343778",
         "mean_cost_high_usd": "95.343778"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "CARBON_20261111.json",
+          "sha256": "09aae295f8c20f2015354a422e3c3d7545a2d330299633def52f20290d91b936"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1",
+          "observation-2"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 42,
+          "estimated_cost_low_usd": "96.098096",
+          "estimated_cost_high_usd": "96.098096",
+          "incomplete_usage": false
+        },
+        {
+          "id": "observation-2",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 43,
+          "estimated_cost_low_usd": "94.58946",
+          "estimated_cost_high_usd": "94.58946",
+          "incomplete_usage": false
+        }
+      ]
     },
     {
       "model": "gpt-6-astra",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "96.6%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -89,12 +248,64 @@
         "incomplete_usage": true,
         "pricing_basis": "retained_tariff_estimate"
       },
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
       "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 42
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 43,
+          "excluded": 1,
+          "aborted": 0,
+          "goal_completed": 43,
+          "reliable": 42
+        }
+      ],
       "canonical_model": "gpt-6-astra",
       "access_mode": "api"
     },
     {
       "model": "gemini-4-argon",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "gemini",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "gemini",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "95.5%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -112,10 +323,62 @@
         "incomplete_usage": false,
         "pricing_basis": "retained_tariff_estimate"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "gemini",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "gemini",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 42
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 42
+        }
+      ]
     },
     {
       "model": "gpt-6.1-sol",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "sol",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "sol",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "95.5%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -133,12 +396,62 @@
         "incomplete_usage": false,
         "pricing_basis": "retained_tariff_estimate"
       },
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "sol",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
       "observation_count": 2,
+      "observations": [
+        {
+          "id": "sol",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 42
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 42
+        }
+      ],
       "canonical_model": "gpt-6.1-sol",
       "access_mode": "api"
     },
     {
       "model": "gpt-6.2-astra",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "95.5%",
       "average_goal_achieved_percent": "97.7%",
       "quality_rate": {
@@ -156,12 +469,55 @@
         "mean_cost_low_usd": "38.5159988",
         "mean_cost_high_usd": "38.5159988"
       },
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "GPT_6_2_ASTRA.json",
+          "sha256": "a520d96bcb0eb7cc1fd040b31277eba6b86fe4663ac55c1acdab12a6b25af0e8"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
       "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 43,
+          "reliable": 42,
+          "estimated_cost_low_usd": "38.5159988",
+          "estimated_cost_high_usd": "38.5159988",
+          "incomplete_usage": false
+        }
+      ],
       "canonical_model": "gpt-6.2-astra",
       "access_mode": "api"
     },
     {
       "model": "gemini-4-neon",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "88.6%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -179,10 +535,53 @@
         "mean_cost_low_usd": "109.913439",
         "mean_cost_high_usd": "109.913439"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "GEMINI_4_NEON.json",
+          "sha256": "d44eee5ef1a5b6d8aae10c3daae2c8409bfcb2c7621f816a246c9e0d25427435"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 39,
+          "estimated_cost_low_usd": "109.913439",
+          "estimated_cost_high_usd": "109.913439",
+          "incomplete_usage": false
+        }
+      ]
     },
     {
       "model": "gpt-6.1-terra",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "86.4%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -200,12 +599,60 @@
         "incomplete_usage": false,
         "pricing_basis": "official_current_tariff_estimate"
       },
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "SELECTED_SIX_COSTS_20261030.json",
+          "sha256": "3a04d7ff6caf0edec3c6c71f37119b6f6bb9b1dd07b3a4ed029de47cc15683f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
       "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 38,
+          "original_coverage": {
+            "assigned": 44,
+            "scored": 44,
+            "excluded": 0,
+            "aborted": 0
+          }
+        }
+      ],
       "canonical_model": "gpt-6.1-terra",
       "access_mode": "api"
     },
     {
       "model": "claude-fable-5-1",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "80.5%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -223,15 +670,67 @@
         "incomplete_usage": true,
         "pricing_basis": "retained_tariff_estimate"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 43,
+          "excluded": 1,
+          "aborted": 0,
+          "goal_completed": 43,
+          "reliable": 35
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 35
+        }
+      ]
     },
     {
       "model": "claude-fable-5-2",
-      "average_quality_percent": "70.5%",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1",
+            "observation-2"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1",
+            "observation-2"
+          ],
+          "observation_count": 2
+        }
+      },
+      "average_quality_percent": "69.3%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
-        "numerator": 31,
-        "denominator": 44
+        "numerator": 61,
+        "denominator": 88
       },
       "goal_rate": {
         "numerator": 1,
@@ -241,16 +740,83 @@
         "model": "claude-fable-5-2",
         "pricing_basis": "official_current_tariff_estimate",
         "incomplete_usage": false,
-        "mean_cost_low_usd": "73.005296",
-        "mean_cost_high_usd": "73.005296"
+        "mean_cost_low_usd": "72.846368",
+        "mean_cost_high_usd": "72.846368"
       },
-      "observation_count": 1,
-      "aggregation_method": "best_quality_observation",
-      "selected_observation_id": "observation-1",
-      "available_observation_count": 2
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "ANTHROPIC_52_20261110.json",
+          "sha256": "63d2878395c0030cd20cb30d1de46e820c49509074638f70db7ebe775290b515"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1",
+          "observation-2"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 31,
+          "estimated_cost_low_usd": "73.005296",
+          "estimated_cost_high_usd": "73.005296",
+          "incomplete_usage": false
+        },
+        {
+          "id": "observation-2",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 30,
+          "estimated_cost_low_usd": "72.68744",
+          "estimated_cost_high_usd": "72.68744",
+          "incomplete_usage": false
+        }
+      ],
+      "best_quality_observation": {
+        "id": "observation-1",
+        "assigned": 44,
+        "scored": 44,
+        "excluded": 0,
+        "aborted": 0,
+        "goal_completed": 44,
+        "reliable": 31,
+        "estimated_cost_low_usd": "73.005296",
+        "estimated_cost_high_usd": "73.005296",
+        "incomplete_usage": false
+      }
     },
     {
       "model": "claude-opus-5-5",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "54.5%",
       "average_goal_achieved_percent": "98.9%",
       "quality_rate": {
@@ -268,10 +834,62 @@
         "incomplete_usage": false,
         "pricing_basis": "retained_tariff_estimate"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 43,
+          "reliable": 22
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 26
+        }
+      ]
     },
     {
       "model": "gemini-3.8-flash",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "gemini",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "gemini",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "45.3%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -289,10 +907,62 @@
         "incomplete_usage": true,
         "pricing_basis": "retained_tariff_estimate"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "gemini",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "gemini",
+          "assigned": 44,
+          "scored": 43,
+          "excluded": 1,
+          "aborted": 0,
+          "goal_completed": 43,
+          "reliable": 20
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 43,
+          "excluded": 1,
+          "aborted": 0,
+          "goal_completed": 43,
+          "reliable": 19
+        }
+      ]
     },
     {
       "model": "claude-sonnet-5-5",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1",
+            "observation-2"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1",
+            "observation-2"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "44.3%",
       "average_goal_achieved_percent": "92.0%",
       "quality_rate": {
@@ -310,10 +980,68 @@
         "mean_cost_low_usd": "20.309033",
         "mean_cost_high_usd": "20.309033"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "NOVEMBER_20261105.json",
+          "sha256": "a46e76a1a1bc12135bf38aa9bcc4b5a995c05bcc0fde2dd9462b9d5ded371af8"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1",
+          "observation-2"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 41,
+          "reliable": 19,
+          "estimated_cost_low_usd": "20.066624",
+          "estimated_cost_high_usd": "20.066624",
+          "incomplete_usage": false
+        },
+        {
+          "id": "observation-2",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 40,
+          "reliable": 20,
+          "estimated_cost_low_usd": "20.551442",
+          "estimated_cost_high_usd": "20.551442",
+          "incomplete_usage": false
+        }
+      ]
     },
     {
       "model": "gpt-6-sol",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "44.3%",
       "average_goal_achieved_percent": "89.8%",
       "quality_rate": {
@@ -331,12 +1059,62 @@
         "incomplete_usage": false,
         "pricing_basis": "retained_tariff_estimate"
       },
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
       "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 39,
+          "reliable": 19
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 40,
+          "reliable": 20
+        }
+      ],
       "canonical_model": "gpt-6-sol",
       "access_mode": "api"
     },
     {
       "model": "grok-4.7",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "33.3%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -354,10 +1132,58 @@
         "incomplete_usage": true,
         "pricing_basis": "official_current_tariff_estimate"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "SELECTED_SIX_COSTS_20261030.json",
+          "sha256": "3a04d7ff6caf0edec3c6c71f37119b6f6bb9b1dd07b3a4ed029de47cc15683f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 15,
+          "excluded": 29,
+          "aborted": 0,
+          "goal_completed": 15,
+          "reliable": 5,
+          "original_coverage": {
+            "assigned": 44,
+            "scored": 15,
+            "excluded": 29,
+            "aborted": 0
+          }
+        }
+      ]
     },
     {
       "model": "muse-wonder-1.0",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "meta",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "meta",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "26.5%",
       "average_goal_achieved_percent": "56.4%",
       "quality_rate": {
@@ -375,10 +1201,60 @@
         "incomplete_usage": true,
         "pricing_basis": "retained_tariff_estimate"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "meta",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "meta",
+          "assigned": 44,
+          "scored": 43,
+          "excluded": 1,
+          "aborted": 0,
+          "goal_completed": 27,
+          "reliable": 12
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 40,
+          "excluded": 4,
+          "aborted": 0,
+          "goal_completed": 20,
+          "reliable": 10
+        }
+      ]
     },
     {
       "model": "gemini-4-hydrogen",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "22.7%",
       "average_goal_achieved_percent": "100.0%",
       "quality_rate": {
@@ -396,10 +1272,53 @@
         "mean_cost_low_usd": "56.285823",
         "mean_cost_high_usd": "56.285823"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "GEMINI_4_HYDROGEN.json",
+          "sha256": "6cc8dcbac6f9cfb993c8c9b25cacaf17fc80ec852618f00e029b2c0ce4d5ee73"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 44,
+          "reliable": 10,
+          "estimated_cost_low_usd": "56.285823",
+          "estimated_cost_high_usd": "56.285823",
+          "incomplete_usage": false
+        }
+      ]
     },
     {
       "model": "muse-ember-1.0",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "20.5%",
       "average_goal_achieved_percent": "50.0%",
       "quality_rate": {
@@ -417,10 +1336,53 @@
         "mean_cost_low_usd": "1.329589588",
         "mean_cost_high_usd": "1.329589588"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "MUSE_EMBER_1_0.json",
+          "sha256": "1ad27648d23ca03e49e0b052b75c86f3faf78deae508cbc448fa2bffe3de45bc"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 22,
+          "reliable": 9,
+          "estimated_cost_low_usd": "1.329589588",
+          "estimated_cost_high_usd": "1.329589588",
+          "incomplete_usage": false
+        }
+      ]
     },
     {
       "model": "GLM-5.3",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "16.7%",
       "average_goal_achieved_percent": "88.9%",
       "quality_rate": {
@@ -438,10 +1400,58 @@
         "incomplete_usage": true,
         "pricing_basis": "official_current_tariff_estimate"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "SELECTED_SIX_COSTS_20261030.json",
+          "sha256": "3a04d7ff6caf0edec3c6c71f37119b6f6bb9b1dd07b3a4ed029de47cc15683f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 36,
+          "excluded": 8,
+          "aborted": 0,
+          "goal_completed": 32,
+          "reliable": 6,
+          "original_coverage": {
+            "assigned": 44,
+            "scored": 28,
+            "excluded": 12,
+            "aborted": 4
+          }
+        }
+      ]
     },
     {
       "model": "zai-org/GLM-5.3-Flash",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "14.8%",
       "average_goal_achieved_percent": "77.3%",
       "quality_rate": {
@@ -459,10 +1469,63 @@
         "incomplete_usage": false,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "complete"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 33,
+          "reliable": 4
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 35,
+          "reliable": 9
+        }
+      ]
     },
     {
       "model": "nvidia/GLM-5.2-NVFP4-262K",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "13.6%",
       "average_goal_achieved_percent": "71.6%",
       "quality_rate": {
@@ -480,10 +1543,63 @@
         "incomplete_usage": false,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "complete"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 34,
+          "reliable": 6
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 29,
+          "reliable": 6
+        }
+      ]
     },
     {
       "model": "muse-spark-1.3",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "meta",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "meta",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "10.2%",
       "average_goal_achieved_percent": "42.0%",
       "quality_rate": {
@@ -501,10 +1617,60 @@
         "incomplete_usage": false,
         "pricing_basis": "retained_tariff_estimate"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "meta",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "meta",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 18,
+          "reliable": 4
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 19,
+          "reliable": 5
+        }
+      ]
     },
     {
       "model": "ricursiveAI/Ripple-65B-Preview-NVFP4",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "9.1%",
       "average_goal_achieved_percent": "72.7%",
       "quality_rate": {
@@ -522,10 +1688,53 @@
         "mean_cost_low_usd": "50.043499",
         "mean_cost_high_usd": "50.043499"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "conditional_reported_usage_lower_bound",
+        "source": {
+          "packet": "RICURSIVEAI_RIPPLE_65B_PREVIEW_NVFP4.json",
+          "sha256": "80055ef647281808e7cd54f821e5144e856418593d5524e6fbfcba0c3ab66d4a"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 32,
+          "reliable": 4,
+          "estimated_cost_low_usd": "50.043499",
+          "estimated_cost_high_usd": "50.043499",
+          "incomplete_usage": true
+        }
+      ]
     },
     {
       "model": "moonshotai/Kimi-K3.1-Pro",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "4.5%",
       "average_goal_achieved_percent": "13.6%",
       "quality_rate": {
@@ -543,10 +1752,55 @@
         "mean_cost_low_usd": "203.819236",
         "mean_cost_high_usd": "203.819236"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "MOONSHOTAI_KIMI_K3_1_PRO.json",
+          "sha256": "feda7a97b812294a2706defd40e504ba9bffdccfcb9a5d1fce01c43b65c78b6f"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 6,
+          "reliable": 2,
+          "estimated_cost_low_usd": "203.819236",
+          "estimated_cost_high_usd": "203.819236",
+          "incomplete_usage": true
+        }
+      ]
     },
     {
       "model": "Qwen/Qwen3.8-27B-FP8",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "3.4%",
       "average_goal_achieved_percent": "3.4%",
       "quality_rate": {
@@ -564,10 +1818,63 @@
         "incomplete_usage": true,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "partial"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 1,
+          "reliable": 1
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 2,
+          "reliable": 2
+        }
+      ]
     },
     {
       "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "2.3%",
       "average_goal_achieved_percent": "18.4%",
       "quality_rate": {
@@ -585,10 +1892,63 @@
         "incomplete_usage": true,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "partial"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 9,
+          "reliable": 0
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 43,
+          "excluded": 1,
+          "aborted": 0,
+          "goal_completed": 7,
+          "reliable": 2
+        }
+      ]
     },
     {
       "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "2.3%",
       "average_goal_achieved_percent": "5.7%",
       "quality_rate": {
@@ -606,10 +1966,61 @@
         "incomplete_usage": true,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "partial"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 2,
+          "reliable": 1
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 3,
+          "reliable": 1
+        }
+      ]
     },
     {
       "model": "moonshotai/Kimi-K3",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "43.2%",
       "quality_rate": {
@@ -627,10 +2038,58 @@
         "incomplete_usage": true,
         "pricing_basis": "official_current_tariff_estimate"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "SELECTED_SIX_COSTS_20261030.json",
+          "sha256": "3a04d7ff6caf0edec3c6c71f37119b6f6bb9b1dd07b3a4ed029de47cc15683f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 19,
+          "reliable": 0,
+          "original_coverage": {
+            "assigned": 44,
+            "scored": 38,
+            "excluded": 6,
+            "aborted": 0
+          }
+        }
+      ]
     },
     {
       "model": "gpt-6-luna",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "21.5%",
       "quality_rate": {
@@ -648,12 +2107,64 @@
         "incomplete_usage": true,
         "pricing_basis": "retained_tariff_estimate"
       },
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
       "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 40,
+          "excluded": 0,
+          "aborted": 4,
+          "goal_completed": 9,
+          "reliable": 0
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 9,
+          "reliable": 0
+        }
+      ],
       "canonical_model": "gpt-6-luna",
       "access_mode": "api"
     },
     {
       "model": "Qwen/Qwen3.6-35B-A3B-FP8",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "17.0%",
       "quality_rate": {
@@ -671,10 +2182,63 @@
         "incomplete_usage": false,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "complete"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 8,
+          "reliable": 0
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 7,
+          "reliable": 0
+        }
+      ]
     },
     {
       "model": "nvidia/Kimi-K2.6-NVFP4",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "16.1%",
       "quality_rate": {
@@ -692,10 +2256,61 @@
         "incomplete_usage": true,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "partial"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 43,
+          "excluded": 1,
+          "aborted": 0,
+          "goal_completed": 7,
+          "reliable": 0
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 7,
+          "reliable": 0
+        }
+      ]
     },
     {
       "model": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "11.4%",
       "quality_rate": {
@@ -713,10 +2328,55 @@
         "mean_cost_low_usd": "1.26171867",
         "mean_cost_high_usd": "1.26171867"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "complete",
+        "estimate_scope": "complete_reported_usage",
+        "source": {
+          "packet": "NVIDIA_NEMOTRON_3_5_SUPER_VL_120B_A12B_NVFP4.json",
+          "sha256": "d664f20331b261271a635d84925570eb03c60ed6ba0deefe635ad8004292644f"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 5,
+          "reliable": 0,
+          "estimated_cost_low_usd": "1.26171867",
+          "estimated_cost_high_usd": "1.26171867",
+          "incomplete_usage": false
+        }
+      ]
     },
     {
       "model": "Qwen/Qwen3.5-397B-A17B-FP8",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "6.8%",
       "quality_rate": {
@@ -734,10 +2394,61 @@
         "incomplete_usage": false,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "complete"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 3,
+          "reliable": 0
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 3,
+          "reliable": 0
+        }
+      ]
     },
     {
       "model": "claude-haiku-5-5",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "0.0%",
       "quality_rate": {
@@ -755,10 +2466,56 @@
         "incomplete_usage": true,
         "pricing_basis": "official_current_tariff_estimate"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "SELECTED_SIX_COSTS_20261030.json",
+          "sha256": "3a04d7ff6caf0edec3c6c71f37119b6f6bb9b1dd07b3a4ed029de47cc15683f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 0,
+          "reliable": 0,
+          "original_coverage": {
+            "assigned": 44,
+            "scored": 13,
+            "excluded": 31,
+            "aborted": 0
+          }
+        }
+      ]
     },
     {
       "model": "mistral-large-4",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "observation-1"
+          ],
+          "observation_count": 1
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "0.0%",
       "quality_rate": {
@@ -776,10 +2533,58 @@
         "incomplete_usage": true,
         "pricing_basis": "official_current_tariff_estimate"
       },
-      "observation_count": 1
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "SELECTED_SIX_COSTS_20261030.json",
+          "sha256": "3a04d7ff6caf0edec3c6c71f37119b6f6bb9b1dd07b3a4ed029de47cc15683f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "observation-1"
+        ],
+        "observation_count": 1
+      },
+      "observation_count": 1,
+      "observations": [
+        {
+          "id": "observation-1",
+          "assigned": 44,
+          "scored": 24,
+          "excluded": 20,
+          "aborted": 0,
+          "goal_completed": 0,
+          "reliable": 0,
+          "original_coverage": {
+            "assigned": 44,
+            "scored": 24,
+            "excluded": 20,
+            "aborted": 0
+          }
+        }
+      ]
     },
     {
       "model": "mistral-medium-3-5",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "0.0%",
       "quality_rate": {
@@ -797,10 +2602,62 @@
         "incomplete_usage": true,
         "pricing_basis": "retained_tariff_estimate"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "partial",
+        "estimate_scope": "retained_usage",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 0,
+          "reliable": 0
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 0,
+          "reliable": 0
+        }
+      ]
     },
     {
       "model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "0.0%",
       "quality_rate": {
@@ -818,10 +2675,63 @@
         "incomplete_usage": false,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "complete"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 0,
+          "reliable": 0
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 0,
+          "reliable": 0
+        }
+      ]
     },
     {
       "model": "Qwen/Qwen3.5-9B",
+      "metric_aggregation": {
+        "quality": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        },
+        "goal": {
+          "aggregation_method": "unweighted_mean_of_observation_rates",
+          "observation_ids": [
+            "baseline",
+            "repeat"
+          ],
+          "observation_count": 2
+        }
+      },
       "average_quality_percent": "0.0%",
       "average_goal_achieved_percent": "0.0%",
       "quality_rate": {
@@ -839,7 +2749,42 @@
         "incomplete_usage": false,
         "pricing_basis": "river_owner_cache_scenarios"
       },
-      "observation_count": 2
+      "cost_summary": {
+        "status": "scenario",
+        "estimate_scope": "retained_usage_tariff_scenarios",
+        "source": {
+          "packet": "AVERAGE_COSTS.json",
+          "sha256": "90b263298ced3f9ef23ed073c3d63814902616c39806b6bf9c86c47b7a6cd1f9"
+        },
+        "aggregation_method": "arithmetic_mean_per_observation",
+        "observation_ids": [
+          "baseline",
+          "repeat"
+        ],
+        "observation_count": 2,
+        "usage_status": "complete"
+      },
+      "observation_count": 2,
+      "observations": [
+        {
+          "id": "baseline",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 0,
+          "reliable": 0
+        },
+        {
+          "id": "repeat",
+          "assigned": 44,
+          "scored": 44,
+          "excluded": 0,
+          "aborted": 0,
+          "goal_completed": 0,
+          "reliable": 0
+        }
+      ]
     }
   ],
   "selected_six_cost_provenance": {

@@ -13,44 +13,32 @@ from tools import build
 from test_build import Document
 
 
-def historical_ui_bytes(name, raw):
-    """Reverse only the approved presentation changes for historical byte goldens."""
-    name = name.removeprefix('site/')
-    if name == 'style.css':
-        addition = (b'\n.methodology{max-width:100%;border:1px solid #325047;border-radius:10px;padding:16px 20px;overflow-wrap:anywhere}\n'
-            b'.methodology summary{cursor:pointer;font-weight:650;color:#e1f1eb}\n'
-            b'.methodology p{color:#a8bcb7;font-size:14px;max-width:900px}\n')
-        current = b'display:flex;flex-wrap:wrap;gap:40px;justify-content:space-between}'
-        if not raw.endswith(addition) or raw.count(current) != 1:
-            raise AssertionError('Unexpected stylesheet changes')
-        return raw[:-len(addition)].replace(current, b'display:flex;gap:40px;justify-content:space-between}', 1)
-    if name != 'index.html':
-        return raw
-    text = raw.decode()
-    details = re.search(r'<details class="methodology"><summary>Methodology &amp; sources</summary><p>(.*?)</p>(<p id="cost-note">.*?</p><p><a href="\./MODEL_AVERAGES.json" download>.*?</a></p>)(.*?)</details>', text)
-    footer = re.search(r'<footer>(<div class="brand">.*?</div>)<p>Results © Prospire Technologies Ltd .*?</p></footer>', text)
-    if not details or not footer:
-        raise AssertionError('Unexpected methodology or footer markup')
-    paragraphs = re.findall(r'<p>.*?</p>', details.group(3))
-    if not paragraphs or ''.join(paragraphs) != details.group(3):
-        raise AssertionError('Unexpected provenance markup')
-    original_footer = '<footer>' + ''.join(paragraphs[:-1]) + footer.group(1) + paragraphs[-1] + '</footer>'
-    text = text.replace(footer.group(0), original_footer, 1)
-    text = text.replace(details.group(0), details.group(2), 1)
-    caveat = '<p id="method">Exploratory results from synthetic cases, not a controlled ranking. Run settings and coverage vary; costs are estimates, not invoices.</p>'
-    if text.count(caveat) != 1 or text.count('style.css?v=b88e9e918e53') != 1:
-        raise AssertionError('Unexpected caveat or cache key')
-    text = text.replace(caveat, '<p id="method">' + details.group(1) + '</p>', 1)
-    text = text.replace('aria-describedby="chart-note method"', 'aria-describedby="chart-note method cost-note"', 1)
-    text = text.replace('per-model methodology in Methodology &amp; sources below.', 'per-model methodology above.')
-    text = text.replace('per-model methodology in Methodology &amp; sources below;', 'per-model methodology above;')
-    # Restore the retired section only for exact historical page comparisons.
-    results = '<section id="results" aria-labelledby="results-title">'
-    if text.count(results) != 1 or 'id="roadmap"' in text:
-        raise AssertionError('Unexpected roadmap or results section markup')
-    historical_roadmap = Path(__file__).with_name('fixtures').joinpath('historical_roadmap.html').read_text(encoding='utf-8')
-    text = text.replace(results, historical_roadmap + results, 1)
-    return text.replace('style.css?v=b88e9e918e53', 'style.css?v=35344b7bf793', 1).encode()
+def legacy_rows(rows):
+    """Project only the v1 row fields for historical data comparisons."""
+    result = []
+    for row in rows:
+        previous = {k: v for k, v in row.items()
+                    if k not in ('observations', 'metric_aggregation', 'cost_summary', 'best_quality_observation')}
+        if 'best_quality_observation' in row:
+            selected = row['best_quality_observation']
+            previous.update(aggregation_method='best_quality_observation', selected_observation_id=selected['id'],
+                            available_observation_count=row['observation_count'], observation_count=1)
+            for field, percentage, count in (('quality_rate', 'average_quality_percent', 'reliable'),
+                                             ('goal_rate', 'average_goal_achieved_percent', 'goal_completed')):
+                rate = Fraction(selected[count], selected['scored'])
+                previous[field] = dict(numerator=rate.numerator, denominator=rate.denominator)
+                previous[percentage] = build.percent(rate)
+            previous['average_full_run_estimate'] = dict(row['average_full_run_estimate'],
+                mean_cost_low_usd=selected['estimated_cost_low_usd'], mean_cost_high_usd=selected['estimated_cost_high_usd'],
+                incomplete_usage=selected['incomplete_usage'])
+        result.append(previous)
+    return sorted(result, key=lambda r: (-Fraction(**r['quality_rate']), -Fraction(**r['goal_rate']),
+                                        r['model'].casefold(), r['model']))
+
+
+def without_disclosures(markup):
+    return re.sub(r'<details [^>]+>.*?</details>', '', markup)
+
 
 ORDER = '''gpt-6-astra
 gemini-4-argon
@@ -99,12 +87,6 @@ class AverageTests(unittest.TestCase):
         self.assertIn('@media(max-width:600px)', css)
         self.assertEqual(files['style.css'], (build.ROOT / 'site/style.css').read_bytes())
         self.assertIn('style.css?v=' + sha256(files['style.css']).hexdigest()[:12], files['index.html'].decode())
-        old_css = historical_ui_bytes('style.css', files['style.css'])
-        self.assertEqual(sha256(old_css).hexdigest(), '35344b7bf79357009c94cc2639002423b22705072314bbd20a7cd4bc0a546ddc')
-        self.assertIn(b'style.css?v=35344b7bf793', historical_ui_bytes('index.html', files['index.html']))
-        for name in ('style.css', 'index.html'):
-            with self.assertRaises(AssertionError):
-                historical_ui_bytes(name, b'unrelated')
 
     def test_independent_means_and_order(self):
         rows = build.average_rows(); by_id = {r.model:r for r in rows}
@@ -153,7 +135,7 @@ class AverageTests(unittest.TestCase):
         self.assertIn('viewBox="0 0 100 16"',html)
         self.assertIn('0%</span><span>50%</span><span>100%',html)
         for word in ('unscored','excluded','aborted','scored','assigned','Observed','<details','2026-10-24','/44','REPEAT_20261024.json','GEMINI_AGGREGATES.json'):
-            self.assertNotIn(word,html.split('<ol class="chart">',1)[1].split('</ol>',1)[0])
+            self.assertNotIn(word,without_disclosures(html).split('<ul class="chart" role="list">',1)[1].split('</ul>',1)[0])
         for tag,attrs in doc.attributes:
             for target in attrs.get('aria-describedby','').split(): self.assertEqual(doc.ids.count(target),1)
         self.assertIn('sorted by quality',html)
@@ -177,7 +159,8 @@ class AverageTests(unittest.TestCase):
         data=json.loads(build.outputs()['MODEL_AVERAGES.json'])
         self.assertEqual(len(data['models']),21)
         for row in data['models']:
-            self.assertEqual(set(row),{'model','average_quality_percent','average_goal_achieved_percent','quality_rate','goal_rate','average_full_run_estimate'})
+            self.assertEqual(set(row),{'model','average_quality_percent','average_goal_achieved_percent','quality_rate','goal_rate','average_full_run_estimate',
+                                       'observation_count','observations','metric_aggregation','cost_summary'})
         self.assertEqual(build.outputs(),build.outputs())
 
     def test_missing_costs_and_pin_fail_closed(self):
@@ -226,9 +209,9 @@ class AverageTests(unittest.TestCase):
                          {r['model']:r for r in costs['models']})
         html = outputs['index.html'].decode()
         notice = (build.ROOT/'NOTICE').read_text()
-        count = 38 + int(build.ASTRA63_DIGEST is not None)
-        singles = 'fifteen' if count == 39 else 'fourteen'
-        for text in (f'{count} API summary rows (23 two-observation means, {singles} single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json',
+        for text in ('site/MODEL_AVERAGES.json contains 38 API summary rows (24 two-observation means\n'
+                     'and fourteen single-observation rates) plus one single-observation GPT-6.3 Astra\n'
+                     'row when its aggregate is approved for publication.',
                      'source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.',
                      'These data and the site results content are CC BY 4.0, owned by',
                      'Prospire Technologies Ltd.',

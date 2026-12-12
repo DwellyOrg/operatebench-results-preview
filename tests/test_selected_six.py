@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from tools import build
-from test_averages import historical_ui_bytes
+from test_averages import ORDER, without_disclosures
 from tools.build import load_openai62 as configured_openai62
 
 
@@ -72,10 +72,10 @@ configured_api_models = build.OPENAI_API_MODELS
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
 class SelectedSixTests(unittest.TestCase):
-    def test_public_chart_omits_scored_counts_preserves_metrics_and_order(self):
+    def test_public_chart_keeps_counts_inside_disclosures_preserves_metrics_and_order(self):
         html = build.render()
         chart = re.findall(r'<li class="chart-row">(.*?)</li>', html)
-        rows = sorted(build.average_rows() + build.selected_averages(build.load_selected_six()) + [build.november_average(build.load_november()), build.fable_summary(build.load_fable())[0]],
+        rows = sorted(build.average_rows() + build.selected_averages(build.load_selected_six()) + [build.november_average(build.load_november()), build.november_average(build.load_fable())],
                       key=build.average_order)
         self.assertEqual(len(chart), 29)
         self.assertEqual(len(rows), 29)
@@ -84,7 +84,7 @@ class SelectedSixTests(unittest.TestCase):
                 self.assertIn('<code>' + row.model + '</code>', item)
                 self.assertEqual(re.findall(r'<strong>(.*?)</strong>', item)[:2],
                                  [build.percent(row.quality), build.percent(row.goal)])
-                self.assertNotRegex(item.lower(), r'scored|assigned|coverage|\d+/\d+|<small|<details|title=')
+                self.assertNotRegex(without_disclosures(item).lower(), r'scored|assigned|coverage|\d+/\d+|<small|<details|title=')
         self.assertNotIn('Coverage is total scored/assigned', html)
 
     def test_current_generated_bytes_and_census(self):
@@ -161,14 +161,14 @@ class SelectedSixTests(unittest.TestCase):
             def drifting_read_bytes(path):
                 if path == packet_path:
                     packet_reads.append(path)
-                    return raw if len(packet_reads) <= 2 else raw + b' '
+                    return raw if len(packet_reads) <= 1 else raw + b' '
                 return original_read_bytes(path)
 
             with patch.object(build, 'ROOT', root), patch.object(build, 'SELECTED_SIX_DIGEST', pin), \
                     patch.object(Path, 'read_bytes', drifting_read_bytes):
                 with self.assertRaisesRegex(ValueError, 'Selected six bytes drift'):
                     build.outputs()
-            self.assertEqual(len(packet_reads), 3)
+            self.assertEqual(len(packet_reads), 2)
 
     @patch.object(build, 'load_fable', new=lambda: None)
     @patch.object(build, 'load_november', return_value=None)
@@ -200,7 +200,7 @@ class SelectedSixTests(unittest.TestCase):
                     by_id={r['model']:r for r in rows}
                     for previous in json.loads(baseline['MODEL_AVERAGES.json'])['models']:
                         current=copy.deepcopy(by_id[previous['model']])
-                        self.assertEqual(current.pop('observation_count'),2)
+                        self.assertEqual(current['observation_count'],2)
                         self.assertEqual(current,previous)
                     for m in fixture()['models']:
                         row=by_id[m['model']]
@@ -220,21 +220,20 @@ class SelectedSixTests(unittest.TestCase):
                     self.assertNotIn('approved selected six aggregates',html)
                     self.assertNotIn('21 models',html)
                     self.assertIn('<strong>27</strong>',html)
-                    self.assertIn('one or two original per-observation',html)
-                    self.assertIn('heterogeneous runtime/evaluator versions and provider settings',html)
-                    chart=html.split('<ol class="chart">')[1].split('</ol>')[0]
-                    self.assertEqual(html.count('<ol class="chart">'),1)
+                    self.assertIn('unweighted mean of per-observation',html)
+                    self.assertIn('Runtime, evaluator, provider settings and scored subsets vary',html)
+                    chart=html.split('<ul class="chart" role="list">')[1].split('</ul>')[0]
+                    self.assertEqual(html.count('<ul class="chart" role="list">'),1)
                     labels = re.findall(r'<code>([^<]+)</code>',chart)
                     self.assertEqual(labels, [row.model for row in expected])
-                    self.assertNotRegex(chart.lower(), r'scored|assigned|coverage|\d+/\d+')
+                    self.assertNotRegex(without_disclosures(chart).lower(), r'scored|assigned|coverage|\d+/\d+')
                     structure = ChartModelParser()
                     structure.feed(chart)
                     self.assertEqual(len(structure.models),27)
-                    for rank, (container, row) in enumerate(zip(structure.models, expected), 1):
-                        self.assertEqual(container, ('div', {'class':'chart-model'}, [
-                            ('span', {'class':'chart-rank', 'aria-hidden':'true'}, [f'{rank:02d}']),
-                            ('span', {}, [
-                                ('code', {}, [row.model])])]))
+                    for container, row in zip(structure.models, expected, strict=True):
+                        self.assertEqual(container[:2], ('div', {'class':'chart-model'}))
+                        self.assertEqual(container[2][0], ('code', {}, [row.model]))
+                        self.assertEqual(container[2][1][:2], ('details', {'class':'chart-coverage'}))
                     originals = {r.model:r for r in build.all_rows()}
                     unequal_rates = 0
                     for repeat in build.latest_rows():
@@ -250,8 +249,8 @@ class SelectedSixTests(unittest.TestCase):
                             unequal_rates += mean != pooled
                     self.assertGreater(unequal_rates,0)
                     self.assertIn('<strong>0.0%</strong>',chart)
-                    self.assertIn('Both are average percentages across one or two observations.',html)
-                    for forbidden in ('badge','observation','synthetic-native'):
+                    self.assertIn('not a pooled case rate',html)
+                    for forbidden in ('synthetic-native', '88/88'):
                         self.assertNotIn(forbidden,chart)
                     self.assertEqual(data['selected_six_provenance']['sha256'],pin)
                     self.assertEqual(files[build.SELECTED_SIX_FILE],raw)
@@ -349,7 +348,11 @@ class ActualSelectedSixTests(unittest.TestCase):
             }
             self.assertEqual(set(files), set(expected))
             for name, raw in files.items():
-                self.assertEqual(sha256(historical_ui_bytes(name, raw)).hexdigest(), expected[name], name)
+                if name not in {'index.html', 'style.css', 'MODEL_AVERAGES.json'}:
+                    self.assertEqual(sha256(raw).hexdigest(), expected[name], name)
+            rows = json.loads(files['MODEL_AVERAGES.json'])['models']
+            self.assertEqual([r['model'] for r in rows], ORDER)
+            self.assertEqual(re.findall(r'<code>([^<]+)</code>', files['index.html'].decode()), ORDER)
 
 
 @patch.object(build, 'load_carbon', new=lambda: None)

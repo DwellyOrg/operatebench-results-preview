@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from tools import build
+from test_averages import without_disclosures
 from test_november import fixture as sonnet_fixture, encode
 
 
@@ -81,11 +82,11 @@ class FableTests(unittest.TestCase):
                     self.assertEqual([r for r in rows if r['model'] != build.FABLE_MODEL],
                                      json.loads(baseline['MODEL_AVERAGES.json'])['models'])
                     row = next(r for r in rows if r['model'] == build.FABLE_MODEL)
-                    self.assertEqual(Fraction(**row['quality_rate']), Fraction(22,44))
-                    self.assertEqual(Fraction(**row['goal_rate']), Fraction(1))
-                    self.assertEqual(row['observation_count'], 1)
-                    self.assertEqual(row['average_full_run_estimate']['mean_cost_high_usd'], '4.5')
-                    self.assertFalse(row['average_full_run_estimate']['incomplete_usage'])
+                    self.assertEqual(Fraction(**row['quality_rate']), (Fraction(20,43) + Fraction(22,44)) / 2)
+                    self.assertEqual(Fraction(**row['goal_rate']), (Fraction(40,43) + 1) / 2)
+                    self.assertEqual(row['observation_count'], 2)
+                    self.assertEqual(row['average_full_run_estimate']['mean_cost_high_usd'], '3.4')
+                    self.assertTrue(row['average_full_run_estimate']['incomplete_usage'])
                     self.assertEqual(rows, sorted(rows, key=lambda r: (-Fraction(**r['quality_rate']),
                         -Fraction(**r['goal_rate']), r['model'].lower(), r['model'])))
                     with patch('sys.argv', ['build.py']): build.main()
@@ -96,13 +97,13 @@ class FableTests(unittest.TestCase):
                     self.assertEqual(provenance['sha256'], pin)
                     self.assertEqual(provenance['source_revision'], 'a'*40)
                     html = files['index.html'].decode()
-                    chart = html.split('<ol class="chart">')[1].split('</ol>')[0]
+                    chart = html.split('<ul class="chart" role="list">')[1].split('</ul>')[0]
                     self.assertEqual(chart.count('<li class="chart-row">'), 29)
                     self.assertIn('<strong>29</strong>', html)
                     self.assertIn('29 models', html)
                     self.assertIn('./'+build.FABLE_FILE, html)
-                    self.assertIn('$4.50', chart)
-                    self.assertNotRegex(chart.lower(), r'scored|assigned|badge|newcomer|experimental|\d+/\d+')
+                    self.assertIn('$3.40', chart)
+                    self.assertNotRegex(without_disclosures(chart).lower(), r'scored|assigned|badge|newcomer|experimental|\d+/\d+')
                     self.assertEqual(re.findall(r'<code>([^<]+)</code>', chart), [r['model'] for r in rows])
                     for name in baseline.keys()-{'index.html', 'MODEL_AVERAGES.json'}:
                         self.assertEqual(files[name], baseline[name])
@@ -110,7 +111,7 @@ class FableTests(unittest.TestCase):
                     def drift(p):
                         if p == path:
                             reads.append(p)
-                            return raw if len(reads) <= 2 else raw+b' '
+                            return raw if len(reads) <= 1 else raw+b' '
                         return original(p)
                     with patch.object(Path, 'read_bytes', drift), self.assertRaisesRegex(ValueError, 'Fable bytes drift'):
                         build.outputs()
@@ -183,33 +184,31 @@ class FableTests(unittest.TestCase):
         self.assertEqual(data['fable_provenance'], dict(packet=build.FABLE_FILE, sha256=pin,
             **{k:v for k,v in packet.items() if k != 'observations'}))
         row = next(r for r in rows if r['model'] == build.FABLE_MODEL)
-        self.assertEqual(Fraction(**row['quality_rate']), Fraction(31,44))
+        self.assertEqual(Fraction(**row['quality_rate']), Fraction(61,88))
         self.assertEqual(Fraction(**row['goal_rate']), Fraction(1))
-        self.assertEqual(row['aggregation_method'], 'best_quality_observation')
-        self.assertEqual(row['selected_observation_id'], 'observation-1')
-        self.assertEqual(row['available_observation_count'], 2)
-        self.assertEqual(row['observation_count'], 1)
-        self.assertEqual(row['average_quality_percent'], '70.5%')
+        self.assertEqual(row['best_quality_observation'], packet['observations'][0])
+        self.assertEqual(row['observation_count'], 2)
+        self.assertEqual(row['average_quality_percent'], '69.3%')
         self.assertEqual(row['average_goal_achieved_percent'], '100.0%')
         self.assertEqual(row['average_full_run_estimate'], dict(model=build.FABLE_MODEL,
-            mean_cost_low_usd='73.005296', mean_cost_high_usd='73.005296',
+            mean_cost_low_usd='72.846368', mean_cost_high_usd='72.846368',
             incomplete_usage=False, pricing_basis='official_current_tariff_estimate'))
         self.assertEqual(rows, sorted(rows, key=lambda r: (-Fraction(**r['quality_rate']),
             -Fraction(**r['goal_rate']), r['model'].lower(), r['model'])))
         html = files['index.html'].decode()
-        self.assertIn('Fable 5.2 uses the best-quality of two runs', html)
-        self.assertIn('other models retain averages', html)
+        self.assertIn('Fable 5.2 historical best-quality observation', html)
+        self.assertIn('Each observation contributes its own rate', html)
         rendered = build.render()
         self.assertEqual(rendered, html)
         self.assertNotIn('Both are average percentages across one or two observations.', rendered)
         self.assertNotIn('Both are average percentages across two observations.', rendered)
-        self.assertIn('Percentages follow the per-model methodology in Methodology &amp; sources below.', rendered)
-        self.assertIn('Fable 5.2 uses the best-quality of two runs (one whole observation); other models retain averages,', rendered)
+        self.assertIn('not a pooled case rate', rendered)
+        self.assertIn('Fable 5.2 historical best-quality observation (not used as the primary summary)', rendered)
         self.assertNotIn('Download model averages', html)
-        chart = html.split('<ol class="chart">')[1].split('</ol>')[0]
+        chart = html.split('<ul class="chart" role="list">')[1].split('</ul>')[0]
         self.assertEqual(chart.count('<li class="chart-row">'), 29)
         item = next(i for i in chart.split('<li class="chart-row">') if '<code>'+build.FABLE_MODEL+'</code>' in i)
-        self.assertEqual(re.findall(r'<strong>(.*?)</strong>', item), ['70.5%', '100.0%', '$73.01'])
-        self.assertNotRegex(chart.lower(), r'scored|assigned|badge|newcomer|experimental|\d+/\d+')
-        for text in ('descriptive, not a controlled ranking', 'technical exclusions', 'not invoices', 'missing usage is excluded'):
+        self.assertEqual(re.findall(r'<strong>(.*?)</strong>', item), ['69.3%', '100.0%', '$72.85'])
+        self.assertNotRegex(without_disclosures(chart).lower(), r'scored|assigned|badge|newcomer|experimental|\d+/\d+')
+        for text in ('descriptive, not a controlled ranking', 'Technical exclusions', 'not invoices', 'missing usage is excluded'):
             self.assertIn(text, html)

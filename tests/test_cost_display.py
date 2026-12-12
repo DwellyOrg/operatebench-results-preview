@@ -10,15 +10,17 @@ from tools import build
 
 @patch.object(build, 'load_astra63', new=lambda: None)
 class CostDisplayTests(unittest.TestCase):
-    def test_plain_prices_preserve_all_38_published_amounts(self):
+    def test_plain_prices_preserve_the_37_unaffected_amounts(self):
         page = build.outputs()['index.html'].decode()
         rows = re.findall(r'<li class="chart-row">(.*?)</li>', page)
         prices = [(re.search(r'<code>(.*?)</code>', row)[1],
-                   re.findall(r'\$[0-9]+\.[0-9]{2}', row)[-1]) for row in rows]
+                   re.search(r'<strong>(\$[0-9]+\.[0-9]{2})</strong>', row)[1]) for row in rows]
         self.assertEqual(len(prices), 38)
-        # Frozen from the published baseline, independently of the cost renderer.
-        self.assertEqual(sha256(json.dumps(prices).encode()).hexdigest(),
-                         '3cc963077718120178979d4e4ff0c0287373b14d861cbd175f139fd162779743')
+        # Exact base amounts, independent of order and the intentionally changed Fable mean.
+        retained = sorted((model, price) for model, price in prices if model != 'claude-fable-5-2')
+        self.assertEqual(sha256(json.dumps(retained, sort_keys=True).encode()).hexdigest(),
+                         '4112b650465a893b919a2e7a76ef8cb257f894ee98defc63d63cd62ea9953017')
+        self.assertIn(('claude-fable-5-2', '$72.85'), prices)
         self.assertNotIn('≥', page)
         self.assertNotIn('aria-label="at least ', page)
         self.assertNotIn('≥ marks a recorded-usage subtotal; total cost is unknown.', page)
@@ -28,12 +30,10 @@ class CostDisplayTests(unittest.TestCase):
         self.assertIn('All costs are estimates, not invoices.', page)
         self.assertIn('Some estimates have incomplete recorded usage.', page)
 
-    def test_all_other_downloads_and_uncertainty_metadata_are_byte_identical(self):
+    def test_all_source_downloads_are_byte_identical(self):
         files = build.outputs()
-        # Pins include full cost ranges, usage flags, grades and provenance.
-        self.assertEqual(sha256(files['MODEL_AVERAGES.json']).hexdigest(),
-                         '5d96683928028fd97783ca3982ed0bb84f2dda436e85f24726e1539414aca9e4')
         hashes = {name: sha256(data).hexdigest() for name, data in files.items()
-                  if name != 'index.html'}
+                  if name not in {'index.html', 'MODEL_AVERAGES.json', 'style.css'}}
+        self.assertEqual(len(hashes), 20)
         self.assertEqual(sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest(),
-                         'eddb4a1784c4bb216f5315af73191f5ad38e423da183b9d058aaa289564845cc')
+                         'f46e2e4d9a962fa8654f188c2788282d6253732f8be2db3bbffc1719438db70f')

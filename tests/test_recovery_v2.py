@@ -92,7 +92,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual([r for r in rows if r.model not in build.SELECTED_SIX_ROUTES], original)
         with patch.object(build, 'load_selected_six', return_value=p):
             html = build.render()
-        self.assertEqual(html.count('<ol class="chart">'), 1)
+        self.assertEqual(html.count('<ul class="chart" role="list">'), 1)
         self.assertIn('Corrected technical attempts replace only excluded or aborted', html)
         self.assertIn('source revisions and admission registry mappings differ', html)
         for row in exported['models']:

@@ -37,7 +37,7 @@ class DetailsParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == 'details':
+        if tag == 'details' and attrs.get('class') == 'methodology':
             self.details.append((attrs, []))
             self.in_details = True
         if tag == 'summary' and self.in_details:
@@ -115,7 +115,7 @@ class FiveIntakeTests(unittest.TestCase):
                 with patch.object(build, 'load_five', return_value=packets):
                     page = build.render()
                 count = 32 + len(packets)
-                self.assertIn('both OpenAI 6.2 models have one observation each', page)
+                self.assertIn('<code>gpt-6.2-sol</code><details class="chart-coverage"><summary>1 observation</summary>', page)
                 self.assertNotRegex(page, r'OpenAI 6\.(?:32|33|34|35|37) models')
                 self.assertIn(f'{count} models · sorted by quality', page)
                 self.assertIn(f'<strong>{count}</strong><span>models observed</span>', page)
@@ -168,7 +168,7 @@ class FiveIntakeTests(unittest.TestCase):
                 self.assertIn('creativecommons.org/licenses/by/4.0/', ' '.join(links))
                 self.assertNotIn('./AVERAGE_COSTS.json', doc.footer_links)
                 self.assertNotIn('methodology above', page)
-                self.assertIn('Exploratory results from synthetic cases', page.split('<figure', 1)[0])
+                self.assertIn('not a controlled ranking', page.split('<figure', 1)[0])
                 for packet in packets:
                     self.assertIn('./' + build.FIVE_FILES[packet['model']], links)
                     for revision in [packet['source_revision']] + packet.get('additional_source_revisions', []):
@@ -339,8 +339,8 @@ class FiveIntakeTests(unittest.TestCase):
                     for item in patches: item.start()
                     try:
                         html = build.render()
-                        self.assertIn('additional intake models use one observation each', html)
-                        self.assertIn('Additional intake models use one observation each.', html)
+                        self.assertIn('not a pooled case rate', html)
+                        self.assertRegex(html, r'<code>' + re.escape(packet['model']) + r'</code><details[^>]*><summary>1 observation(?: · Partial coverage)?</summary>')
                         self.assertIn(build.UPSTREAM + '/tree/' + 'b' * 40, html)
                         self.assertNotIn('Both are average percentages across two observations.', html)
                     finally:
@@ -356,12 +356,12 @@ class FiveIntakeTests(unittest.TestCase):
              patch.object(build, 'load_carbon', return_value=None), \
              patch.object(build, 'load_november', return_value=None):
             html = build.render()
-            self.assertIn('one or two original per-observation rates', html)
-            self.assertIn('additional intake models use one observation each', html)
+            self.assertIn('unweighted mean of per-observation rates', html)
+            self.assertIn('not a pooled case rate', html)
             self.assertNotIn('Both are average percentages across two observations.', html)
             rows = build.average_rows() + [build.november_average(packet)]
             costs = build.load_costs(r.model for r in rows if r.model != model)
             costs['models'].append(build.november_cost(packet))
             data = json.loads(build.aggregate_data(rows, costs, five=[packet]))
-            self.assertIn('mean of one or two', data['method'])
-            self.assertIn('Each additional intake model uses one observation.', data['method'])
+            self.assertIn('not a pooled case rate', data['method'])
+            self.assertEqual(next(r for r in data['models'] if r['model'] == model)['observation_count'], 1)

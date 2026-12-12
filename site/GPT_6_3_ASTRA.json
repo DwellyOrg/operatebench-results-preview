@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "model": "gpt-6.3-astra",
+  "provider": "openai",
+  "access_mode": "api",
+  "endpoint": "responses",
+  "reasoning_requested": "low",
+  "service_tier_requested": "default",
+  "case_set": "same-44-cases",
+  "source_variant": "provider-adapter-overlay-on-public-base",
+  "public_base_revision": "6c8efddd7145b3b07e66634ab0bd8527a0a0072d",
+  "date": "2026-12-12",
+  "observations": [
+    {
+      "id": "observation-1",
+      "assigned": 44,
+      "scored": 44,
+      "excluded": 0,
+      "aborted": 0,
+      "goal_completed": 43,
+      "reliable": 43
+    }
+  ],
+  "cost": null
+}

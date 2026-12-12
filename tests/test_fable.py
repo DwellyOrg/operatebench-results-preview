@@ -25,6 +25,7 @@ def fixture():
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
+@patch.object(build, 'load_astra63', new=lambda: None)
 class FableTests(unittest.TestCase):
     def test_closed_schema(self):
         self.assertEqual(build.parse_fable(*encode(fixture())), fixture())

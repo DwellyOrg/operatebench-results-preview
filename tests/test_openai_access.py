@@ -3,6 +3,7 @@ import json
 from fractions import Fraction
 from hashlib import sha256
 import unittest
+from unittest.mock import patch
 
 from tools import build
 from test_build import Document
@@ -17,6 +18,7 @@ def encode_canonical(value):
                              ensure_ascii=False).encode()).hexdigest()
 
 
+@patch.object(build, 'load_astra63', new=lambda: None)
 class OpenAIAccessTests(unittest.TestCase):
     def test_api_labels_and_all_provider_results_are_preserved(self):
         files = build.outputs()

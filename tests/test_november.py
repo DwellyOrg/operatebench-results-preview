@@ -41,6 +41,7 @@ def encode(value):
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
+@patch.object(build, 'load_astra63', new=lambda: None)
 class NovemberTests(unittest.TestCase):
     @patch.object(build, 'load_fable', new=lambda: None)
     def test_absent_parity(self):

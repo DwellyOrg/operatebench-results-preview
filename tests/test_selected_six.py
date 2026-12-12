@@ -62,6 +62,7 @@ class ChartModelParser(HTMLParser):
 
 
 configured_five = build.load_five
+configured_astra63 = build.load_astra63
 configured_api_models = build.OPENAI_API_MODELS
 
 @patch.object(build, 'load_carbon', new=lambda: None)
@@ -69,6 +70,7 @@ configured_api_models = build.OPENAI_API_MODELS
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
+@patch.object(build, 'load_astra63', new=lambda: None)
 class SelectedSixTests(unittest.TestCase):
     def test_public_chart_omits_scored_counts_preserves_metrics_and_order(self):
         html = build.render()
@@ -90,12 +92,15 @@ class SelectedSixTests(unittest.TestCase):
                 (build.ROOT/'source'/build.CARBON_FILE).read_bytes(), build.CARBON_DIGEST)), \
                 patch.object(build, 'load_openai62', new=configured_openai62), \
                 patch.object(build, 'load_five', new=configured_five), \
+                patch.object(build, 'load_astra63', new=configured_astra63), \
                 patch.object(build, 'OPENAI_API_MODELS', configured_api_models):
             packet = build.load_selected_six()
             files = build.outputs()
             all_rows = json.loads(files['MODEL_AVERAGES.json'])['models']
             canonical_models = [r.get('canonical_model', r['model']) for r in all_rows]
             added = {p['model'] for p in build.load_openai62()} | {p['model'] for p in build.load_five()}
+            if build.ASTRA63_DIGEST is not None:
+                added.add('gpt-6.3-astra')
             rows = [m for m in canonical_models if m not in added]
             self.assertTrue(all(r.get('access_mode') in (None, 'api') for r in all_rows))
             self.assertEqual(len(all_rows), 30 + len(added))
@@ -261,6 +266,7 @@ class SelectedSixTests(unittest.TestCase):
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
+@patch.object(build, 'load_astra63', new=lambda: None)
 class ActualSelectedSixTests(unittest.TestCase):
     def test_accepted_actual_goldens(self):
         packet = build.load_selected_six()
@@ -351,6 +357,7 @@ class ActualSelectedSixTests(unittest.TestCase):
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
+@patch.object(build, 'load_astra63', new=lambda: None)
 class SelectedCostTests(unittest.TestCase):
     def test_combined_cost_note_scopes_legacy_and_names_incomplete_models(self):
         files = build.outputs()

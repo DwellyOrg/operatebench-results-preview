@@ -87,6 +87,7 @@ def fixture():
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
+@patch.object(build, 'load_astra63', new=lambda: None)
 class AverageTests(unittest.TestCase):
     def test_footer_wrap_and_generated_stylesheet(self):
         files = build.outputs()
@@ -225,7 +226,9 @@ class AverageTests(unittest.TestCase):
                          {r['model']:r for r in costs['models']})
         html = outputs['index.html'].decode()
         notice = (build.ROOT/'NOTICE').read_text()
-        for text in ('38 API summary rows (23 two-observation means, fourteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json',
+        count = 38 + int(build.ASTRA63_DIGEST is not None)
+        singles = 'fifteen' if count == 39 else 'fourteen'
+        for text in (f'{count} API summary rows (23 two-observation means, {singles} single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json',
                      'source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.',
                      'These data and the site results content are CC BY 4.0, owned by',
                      'Prospire Technologies Ltd.',

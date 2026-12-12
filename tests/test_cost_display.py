@@ -3,10 +3,12 @@ import json
 import re
 from hashlib import sha256
 import unittest
+from unittest.mock import patch
 
 from tools import build
 
 
+@patch.object(build, 'load_astra63', new=lambda: None)
 class CostDisplayTests(unittest.TestCase):
     def test_plain_prices_preserve_all_38_published_amounts(self):
         page = build.outputs()['index.html'].decode()

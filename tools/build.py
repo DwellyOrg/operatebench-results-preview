@@ -8,6 +8,7 @@ from decimal import Decimal, ROUND_HALF_UP, ROUND_FLOOR, ROUND_CEILING, localcon
 from fractions import Fraction
 from hashlib import sha256
 from html import escape
+import os
 from pathlib import Path
 import re
 import stat
@@ -378,6 +379,118 @@ OPENAI_API_MODELS = frozenset(('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'g
                             'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'))
 
 
+# Approved observation aggregate, without execution traces or billing estimates.
+ASTRA63_MODEL = 'gpt-6.3-astra'
+ASTRA63_FILE = 'GPT_6_3_ASTRA.json'
+ASTRA63_DIGEST = '32d275c8415a2b822565f7582ce6ea39315fd76c1ec57df3cde74c97151f586f'
+ASTRA63_MAX_BYTES = 4096
+ASTRA63_METHOD = f'{ASTRA63_MODEL} uses one scored Same44 API observation.'
+ASTRA63_PRICE_BASIS = 'complete_reported_usage_at_applicable_tariff'
+
+
+def parse_astra63(raw, digest):
+    if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        raise ValueError('Astra 6.3 requires an approved byte pin')
+    if not 0 < len(raw) <= ASTRA63_MAX_BYTES or sha256(raw).hexdigest() != digest:
+        raise ValueError('Astra 6.3 packet size or bytes drift')
+    try:
+        value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    except (ValueError, RecursionError):
+        raise ValueError('Invalid Astra 6.3 JSON') from None
+
+    def fields(obj, literals, extra):
+        return (type(obj) is dict and obj.keys() == literals.keys() | set(extra)
+                and all(type(obj[k]) is type(v) and obj[k] == v for k, v in literals.items()))
+
+    if (not fields(value, dict(schema_version=1, model=ASTRA63_MODEL, provider='openai',
+            access_mode='api', endpoint='responses', reasoning_requested='low',
+            service_tier_requested='default', case_set='same-44-cases',
+            source_variant='provider-adapter-overlay-on-public-base'),
+            ('public_base_revision', 'date', 'observations', 'cost'))
+            or type(value['public_base_revision']) is not str
+            or not re.fullmatch(r'[0-9a-f]{40}', value['public_base_revision'])
+            or value['public_base_revision'] == '0' * 40
+            or type(value['date']) is not str
+            or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', value['date'])
+            or type(value['observations']) is not list or len(value['observations']) != 1):
+        raise ValueError('Invalid Astra 6.3 identity or observation census')
+    try:
+        date.fromisoformat(value['date'])
+    except ValueError:
+        raise ValueError('Invalid Astra 6.3 date') from None
+    obs = value['observations'][0]
+    if (not fields(obs, dict(id='observation-1', assigned=44, scored=44, excluded=0, aborted=0),
+                   ('goal_completed', 'reliable'))
+            or any(type(obs[k]) is not int for k in ('goal_completed', 'reliable'))
+            or not 0 <= obs['reliable'] <= obs['goal_completed'] <= 44):
+        raise ValueError('Invalid Astra 6.3 counts or incomplete coverage')
+    cost = value['cost']
+    if cost is not None and (not fields(cost, dict(basis=ASTRA63_PRICE_BASIS, currency='USD',
+                                                scope='all_run_attempts'), ('estimated_usd',))
+            or type(cost['estimated_usd']) is not str
+            or not re.fullmatch(r'(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{0,11}[1-9])?', cost['estimated_usd'])
+            or cost['estimated_usd'] == '0'):
+        raise ValueError('Astra 6.3 cost must be null or a supported complete USD estimate')
+    return value
+
+
+def read_astra63(path, digest):
+    """Read just the approved regular packet from a trusted local staging directory."""
+    if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        raise ValueError('Astra 6.3 requires an approved byte pin')
+    try:
+        # Check the object actually opened, not just its name before open.
+        # A nonblocking open cannot wait for a writer on a substituted FIFO.
+        def open_packet(name, flags):
+            return os.open(name, flags | getattr(os, 'O_NOFOLLOW', 0)
+                           | getattr(os, 'O_NONBLOCK', 0))
+
+        # Retain symlink rejection on systems without native no-follow flags.
+        before = path.lstat()
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError('Astra 6.3 packet must be a regular file')
+        with open(path, 'rb', opener=open_packet) as stream:
+            opened = os.fstat(stream.fileno())
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+                raise ValueError('Astra 6.3 packet must be the same regular file')
+            raw = stream.read(ASTRA63_MAX_BYTES + 1)
+    except OSError:
+        raise ValueError('Astra 6.3 packet missing or unreadable') from None
+    return parse_astra63(raw, digest), raw
+
+
+def load_astra63():
+    path = ROOT / 'source' / ASTRA63_FILE
+    if ASTRA63_DIGEST is None:
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            return None
+        raise ValueError('Astra 6.3 packet present without approval pin')
+    return read_astra63(path, ASTRA63_DIGEST)
+
+
+def add_astra63(rows, costs, packet):
+    if any(row.model == ASTRA63_MODEL for row in rows) or any(
+            cost['model'] == ASTRA63_MODEL for cost in costs['models']):
+        raise ValueError('Duplicate Astra 6.3 result')
+    rows = sorted(rows + [november_average(packet)], key=average_order)
+    if packet['cost'] is not None:
+        amount = packet['cost']['estimated_usd']
+        costs = dict(costs, models=costs['models'] + [dict(model=ASTRA63_MODEL,
+            pricing_basis=ASTRA63_PRICE_BASIS, incomplete_usage=False,
+            mean_cost_low_usd=amount, mean_cost_high_usd=amount)])
+    return rows, costs
+
+
+def astra63_cost_note(packet):
+    if packet['cost'] is None:
+        return f'{ASTRA63_MODEL}: cost estimate unavailable. '
+    return (f'{ASTRA63_MODEL}: one pre-tax USD estimate from complete reported usage at applicable tariffs '
+            'for all run attempts including any technical recovery, excluding separate diagnostics. '
+            'Additional fees are unknown; this is not an invoice. ')
+
+
 # Approved packets require individual byte pins; other models remain inactive.
 NEMOTRON_MODEL = 'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4'
 NEMOTRON_VARIANT = 'provider-adapter-overlay-on-public-base'
@@ -726,7 +839,8 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
         label = '<code>' + escape(row.label) + '</code>'
         if packet:
             label = '<span>' + label + '</span>'
-        cost = escape(money(by_model[row.model]))
+        cost = ('Unavailable' if row.model == ASTRA63_MODEL and row.model not in by_model
+                else escape(money(by_model[row.model])))
         if row.model in incomplete_five:
             low = Decimal(by_model[row.model]['mean_cost_low_usd'])
             cost = f'${low.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
@@ -784,6 +898,11 @@ def five_cost_scope(packets):
 
 
 def render(rows=None):
+    intake = load_astra63()
+    return _render(rows, intake[0] if intake else None)
+
+
+def _render(rows, astra63):
     rows = average_rows(rows)
     costs = load_costs(r.model for r in rows)
     packet = load_selected_six()
@@ -813,6 +932,8 @@ def render(rows=None):
         costs = dict(costs, models=costs['models'] + [november_cost(new)])
     note = ('Known 44-case campaign estimates including known retries, not invoices. Some estimates have incomplete recorded usage. '
             + costs['assumptions'])
+    if astra63:
+        rows, costs = add_astra63(rows, costs, astra63)
     template = (ROOT / 'tools/template.html').read_text()
     if packet:
         note = SELECTED_COST_SCOPE + costs['assumptions']
@@ -882,6 +1003,18 @@ def render(rows=None):
                 source = 'public base revision'
                 refs += ' · evaluated with a separate provider adapter overlay'
             template = template.replace('<footer>', '<footer><p><a href="./' + FIVE_FILES[new['model']] + '">' + escape(new['model']) + ' observation aggregates (JSON)</a> · <a href="' + UPSTREAM + '/tree/' + new['source_revision'] + '">' + source + ' for ' + escape(new['model']) + '</a>' + refs + '</p>')
+    if astra63:
+        note = astra63_cost_note(astra63) + note
+        template = re.sub(r'(?<![\d.])\b\d+ models\b', f'{len(rows)} models', template)
+        template = re.sub(r'<strong>\d+</strong>', f'<strong>{len(rows)}</strong>', template, count=1)
+        template = template.replace('Unweighted average of two original per-observation rates',
+                                    'Unweighted average of one or two original per-observation rates')
+        template = template.replace('descriptive, not a controlled ranking.',
+            'descriptive, not a controlled ranking. ' + ASTRA63_METHOD)
+        template = template.replace('<footer>', '<footer><p><a href="./' + ASTRA63_FILE + '">' + ASTRA63_MODEL
+            + ' observation aggregate (JSON)</a> · <a href="' + UPSTREAM + '/tree/' + astra63['public_base_revision']
+            + '">public base revision for ' + ASTRA63_MODEL + '</a> · evaluated with a separate provider adapter overlay'
+            + ' · Responses API; low reasoning and default service tier requested.</p>', 1)
     chart = render_chart(rows, costs, packet, fable, five)
     if openai62:
         for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',
@@ -895,6 +1028,10 @@ def render(rows=None):
                      'Both are average percentages across two observations.',
                      'OpenAI 6.2 percentages use one observation; other percentages follow the per-model methodology in Methodology &amp; sources below.'):
             chart = chart.replace(text, 'Percentages follow the per-model methodology in Methodology &amp; sources below; additional intake models use one observation each.')
+    if astra63:
+        chart = chart.replace('Both are average percentages across two observations.',
+            'Percentages follow the per-model methodology in Methodology &amp; sources below.')
+        chart = chart.replace('</p><div class="chart-header"', ' ' + ASTRA63_METHOD + '</p><div class="chart-header"', 1)
     for key, value in {'DOC': DOC, 'SHA': SHA, 'UPSTREAM': UPSTREAM,
                        'STYLE_VERSION': sha256((ROOT / 'tools/style.css').read_bytes()).hexdigest()[:12],
                        'RESULTS': chart, 'COST_NOTE': escape(note)}.items():
@@ -925,12 +1062,12 @@ def summary_row(row, cost) -> dict:
         average_full_run_estimate=cost)
 
 
-def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=()):
+def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=(), astra63=None):
     by_model = {r['model']: r for r in costs['models']}
     value = {'schema_version': 1,
         'method': 'Unweighted mean of two original per-observation rates; exact rational arithmetic.',
         'cost_assumptions': costs['assumptions'],
-        'models': [summary_row(r, by_model[r.model]) for r in rows]}
+        'models': [summary_row(r, by_model.get(r.model) if r.model == ASTRA63_MODEL else by_model[r.model]) for r in rows]}
     if packet:
         value['cost_assumptions'] = SELECTED_COST_SCOPE + costs['assumptions']
         value['method'] = 'Unweighted mean of one or two original per-observation rates; exact rational arithmetic.'
@@ -990,17 +1127,28 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
         for row in value['models']:
             if row['model'] in FIVE_FILES:
                 row['observation_count'] = 1
+    if astra63:
+        value['method'] = value['method'].replace('mean of two original per-observation rates',
+            'mean of one or two original per-observation rates') + ' ' + ASTRA63_METHOD
+        value['cost_assumptions'] = astra63_cost_note(astra63) + value['cost_assumptions']
+        value['astra63_provenance'] = dict(packet=ASTRA63_FILE, sha256=ASTRA63_DIGEST,
+            public_base_url=f"{UPSTREAM}/tree/{astra63['public_base_revision']}",
+            **{k: v for k, v in astra63.items() if k not in ('observations', 'cost')})
     summaries = {r['model']: r for r in value['models']}
     value['models'] = []
     for row in sorted(rows, key=average_order):
         summary = summaries[row.model]
         if row.model in OPENAI_API_MODELS:
             summary.update(model=row.label, canonical_model=row.model, access_mode='api')
+        if astra63 and row.model == ASTRA63_MODEL:
+            summary.update(canonical_model=row.model, access_mode='api', observation_count=1)
         value['models'].append(summary)
     return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
 
 
 def outputs():
+    intake = load_astra63()
+    astra63 = intake[0] if intake else None
     rows = average_rows()
     costs = load_costs(r.model for r in rows)
     packet = load_selected_six()
@@ -1028,8 +1176,10 @@ def outputs():
     for new in five:
         rows = sorted(rows + [november_average(new)], key=average_order)
         costs = dict(costs, models=costs['models'] + [november_cost(new)])
-    files = {'index.html': render().encode(),
-            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five),
+    if astra63:
+        rows, costs = add_astra63(rows, costs, astra63)
+    files = {'index.html': _render(None, astra63).encode(),
+            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five, astra63),
             'REPEAT_20261024.json': (ROOT / 'source/REPEAT_20261024.json').read_bytes(),
             'GEMINI_AGGREGATES.json': (ROOT / 'source/GEMINI_AGGREGATES.json').read_bytes(),
             'favicon.svg': (ROOT / 'tools/favicon.svg').read_bytes(),
@@ -1068,13 +1218,26 @@ def outputs():
         raw = (ROOT / 'source' / FIVE_FILES[model]).read_bytes()
         parse_five(raw, FIVE_DIGESTS[model], model)
         files[FIVE_FILES[model]] = raw
+    if intake:
+        files[ASTRA63_FILE] = intake[1]  # Same validated byte snapshot used for HTML and JSON.
     return files
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true')
+    mode.add_argument('--verify-astra63', nargs=2, metavar=('PACKET', 'APPROVED_SHA256'),
+                      help='read-only check of the reviewed Astra 6.3 aggregate; does not activate it')
     args = parser.parse_args()
+    if args.verify_astra63:
+        path, digest = args.verify_astra63
+        try:
+            read_astra63(Path(path), digest)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print('OK: Astra 6.3 aggregate matches approved bytes and schema; not activated.')
+        return
     files = outputs()
     site = ROOT / 'site'
     nonregular = []

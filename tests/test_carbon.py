@@ -27,6 +27,7 @@ def fixture():
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
+@patch.object(build, 'load_astra63', new=lambda: None)
 class CarbonTests(unittest.TestCase):
     def test_closed_schema_and_byte_controls(self):
         packet = fixture()
@@ -131,6 +132,7 @@ class CarbonTests(unittest.TestCase):
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
+@patch.object(build, 'load_astra63', new=lambda: None)
 class ApprovedCarbonTests(unittest.TestCase):
     def test_real_approved_packet_and_historical_parity(self):
         fixtures = build.ROOT/'tests/fixtures'

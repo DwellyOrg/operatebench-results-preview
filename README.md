@@ -1,6 +1,6 @@
 # OperateBench model results
 
-A static, offline results preview with 38 API entries for 38 exact model IDs across all represented providers. Each row shows strict quality, tasks solved (goal achievement), and a full-run cost estimate where available. Fable 5.2 selects one whole best-quality observation of two. A single horizontal bar overlays strict quality in mint and goal achievement in blue on a common 0–100% scale. Goal achievement includes strict-quality cases; the rates are not added.
+A static, offline results preview with 39 API entries for 39 exact model IDs across all represented providers. Each row shows strict quality, tasks solved (goal achievement), and a full-run cost estimate where available. Fable 5.2 selects one whole best-quality observation of two. A single horizontal bar overlays strict quality in mint and goal achievement in blue on a common 0–100% scale. Goal achievement includes strict-quality cases; the rates are not added.
 
 For entries other than Fable 5.2, each metric is the unweighted arithmetic mean of one or two original per-observation rates, calculated with exact rational arithmetic. It is not a pooled rate. Rows sort by exact quality rate descending, exact goal achievement rate descending, case-insensitive row label ascending, then exact row label ascending. Display percentages round to one decimal place. The original 21 models retain their two-rate means; the six earlier additional models and both OpenAI 6.2 API entries have one observation each. Heterogeneous runtime/evaluator versions and provider settings make these descriptive observations, not a controlled ranking.
 
@@ -9,6 +9,8 @@ The [pinned observation study](https://github.com/DwellyOrg/OperateBench/blob/36
 The six additional estimates use official current API tariffs checked on 2026-10-30 and retained usage, including technical-correction attempts. Five are incomplete recorded-usage-only estimates; missing usage and reservation bounds are not charges. See `SELECTED_SIX_COSTS_20261030.json` for assumptions and official sources. Original 21 prices retain historical campaign tariffs and River owner scenarios; all costs are estimates, not invoices. Their rates are conditional on scored coverage, with technical exclusions and interrupted aborts excluded from quality denominators. Compliance 0.3.0 applies to the new observations; historical grades remain frozen. This is not an official release or independent human validation.
 
 For the original 21 only, cost estimates cover full 44-case campaigns including known retries, not invoices. For newly approved additional intake models with incomplete usage, ≥ identifies a recorded-usage subtotal and the total is unknown; other displayed prices retain their existing presentation. Missing or changed pinned costs stop the build. Cache scenarios describe estimates, not actual bill bounds. Approved cost aggregates must pass a strict schema, exact model census, duplicate checks and a byte pin before use. Displayed upper estimates round up to cents for complete ranges, down for incomplete usage, and half-up for complete single amounts.
+
+The [GPT-6.3 Astra aggregate](source/GPT_6_3_ASTRA.json) records one direct OpenAI Responses API observation on the same 44 cases: 43/44 strict and 43/44 goals, with all 44 scored. Low reasoning and the default service tier were requested. The run used a separate provider adapter overlay on the [public base](https://github.com/DwellyOrg/OperateBench/tree/6c8efddd7145b3b07e66634ab0bd8527a0a0072d); that link is not the exact executing revision. Cost is unavailable. The aggregate is licensed CC BY 4.0.
 
 ## Local validation
 
@@ -28,14 +30,14 @@ The builder validates original denominators, dispositions, arithmetic, source pi
 
 ## Attribution and licenses
 
-Original OperateBench results are owned by Prospire Technologies Ltd. The pinned public table provides 19 historical rows; two Gemini rows are owner-authorized sanitized aggregates. Gemini audit evidence is owner-held/non-public. Approved repeat aggregates provide the second observation for the original 21 models. The exact approved `SELECTED_SIX_20261029.json` provides one observation for each of six additional models, and the approved `NOVEMBER_20261105.json` supplies two Sonnet observations; `ANTHROPIC_52_20261110.json` supplies two Fable observations, and `CARBON_20261111.json` supplies two Carbon observations, and approved `GPT_6_2_ASTRA.json` and `GPT_6_2_SOL.json` supply one observation each. Approved Hydrogen, Neon, Ember, Ripple and Kimi K3.1 Pro packets each supply one observation, alongside Nemotron, for 38 models total. These results and site content are **CC BY 4.0**, with the actual license text in [LICENSE-DATA](LICENSE-DATA). Site code is **Apache-2.0**; see [LICENSE](LICENSE) and [NOTICE](NOTICE). No independent authorship of the source results is claimed.
+Original OperateBench results are owned by Prospire Technologies Ltd. The pinned public table provides 19 historical rows; two Gemini rows are owner-authorized sanitized aggregates. Gemini audit evidence is owner-held/non-public. Approved repeat aggregates provide the second observation for the original 21 models. The exact approved `SELECTED_SIX_20261029.json` provides one observation for each of six additional models, and the approved `NOVEMBER_20261105.json` supplies two Sonnet observations; `ANTHROPIC_52_20261110.json` supplies two Fable observations, and `CARBON_20261111.json` supplies two Carbon observations, and approved `GPT_6_2_ASTRA.json` and `GPT_6_2_SOL.json` supply one observation each. Approved Hydrogen, Neon, Ember, Ripple and Kimi K3.1 Pro packets each supply one observation, alongside Nemotron and GPT-6.3 Astra, for 39 models total. These results and site content are **CC BY 4.0**, with the actual license text in [LICENSE-DATA](LICENSE-DATA). Site code is **Apache-2.0**; see [LICENSE](LICENSE) and [NOTICE](NOTICE). No independent authorship of the source results is claimed.
 
 [Public project](https://github.com/DwellyOrg/OperateBench/tree/963c6b265c71a632d9b333b01e0edcb21685d9e3)
 
 The approved NOVEMBER_20261105.json preserves both claude-sonnet-5-5 observations
 from public source revision 213d672ddaa8ec296c6b0bbe7b9c8e01785e020e
 (https://github.com/DwellyOrg/OperateBench/tree/213d672ddaa8ec296c6b0bbe7b9c8e01785e020e).
-The preview comprises 23 two-observation means, fourteen single-observation rates and one best-of-two Fable selection.
+The preview comprises 23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection.
 Sonnet means are strict quality 39/88, goal achievement 81/88 and USD 20.309033
 per 44-case observation, using complete reported usage at official current tariffs.
 Stand-alone diagnostics are excluded from row costs and quality. These are
@@ -65,7 +67,7 @@ cache-TTL pricing on complete reported token usage; additional fees are unknown.
 These estimates are not invoices. The results have no independent human or
 official benchmark validation.
 
-The seven OpenAI API rows use their canonical model IDs as display labels. In
+The eight OpenAI API rows use their canonical model IDs as display labels. In
 `MODEL_AVERAGES.json`, `model` is the row label; these entries also include
 `canonical_model` and `access_mode`. API cost objects, original aggregate
 downloads and observations retain their canonical model IDs and original values.

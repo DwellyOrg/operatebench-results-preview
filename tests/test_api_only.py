@@ -15,7 +15,7 @@ class APIOnlyTests(unittest.TestCase):
     def test_source_and_generated_publication_are_api_only(self):
         files = build.outputs()
         report = json.loads(files['MODEL_AVERAGES.json'])
-        self.assertEqual(len(report['models']), 38)
+        self.assertEqual(len(report['models']), 38 + int(build.ASTRA63_DIGEST is not None))
         self.assertFalse(any(row.get('access_mode') == 'subscription' for row in report['models']))
         pattern = re.compile(rb'subscription|\bsubs\b|openai-codex|codex-json-envelope', re.I)
         for directory in ('source', 'site'):

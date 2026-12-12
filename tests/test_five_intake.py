@@ -60,6 +60,7 @@ class DetailsParser(HTMLParser):
 
 
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
+@patch.object(build, 'load_astra63', new=lambda: None)
 class FiveIntakeTests(unittest.TestCase):
     def test_approved_five_packets(self):
         expected = {

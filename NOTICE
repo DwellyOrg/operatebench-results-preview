@@ -15,7 +15,7 @@ source/REPEAT_20261024.json and its generated site/ copy; owner-held audit,
 no public run commit. Costs not reported in this unchanged repeat snapshot;
 historical figures unchanged.
 
-38 API summary rows (23 two-observation means, fourteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
+39 API summary rows (23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
 the historical and repeat observations with newly owner-authorized cost
 aggregates in source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.
 Six additional owner-authorized sanitized observations are preserved in
@@ -65,6 +65,12 @@ validation is claimed.
 
 The seven existing OpenAI API rows retain their original labels, aggregates
 and costs. API results from all represented providers are preserved.
+
+GPT-6.3 Astra is the eighth OpenAI API row. The sanitized aggregate in
+source/GPT_6_3_ASTRA.json and its site copy records one Same44 observation:
+43/44 strict and 43/44 goals, with all 44 scored. The run used a separate
+provider adapter overlay on the stated public base. Cost is unavailable.
+The result is owned by Prospire Technologies Ltd. and licensed CC BY 4.0.
 
 The approved `GEMINI_4_HYDROGEN.json` and `GEMINI_4_NEON.json` each record
 one observation of the same 44 cases using public evaluated source revision

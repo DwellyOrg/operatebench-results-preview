@@ -217,6 +217,12 @@ class Astra63Tests(unittest.TestCase):
 
     def test_published_cost_is_one_complete_short_context_estimate(self):
         outputs = build.outputs()
+        if build.ASTRA63_DIGEST is None:
+            self.assertNotIn(FILE, outputs)
+            report = json.loads(outputs['MODEL_AVERAGES.json'])
+            self.assertFalse(any(r['model'] == MODEL for r in report['models']))
+            self.assertNotIn(f'<code>{MODEL}</code>', outputs['index.html'].decode())
+            return
         packet = json.loads(outputs[FILE])
         basis = 'complete_reported_usage_at_applicable_tariff'
         self.assertEqual(packet['cost'], dict(basis=basis, currency='USD',

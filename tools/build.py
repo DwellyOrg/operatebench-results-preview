@@ -928,8 +928,8 @@ def render_chart(rows, costs, packet=None, fable=None, five=(), grok47=None):
         cost_label = '<span class="metric-label">Est. run cost</span>'
         if grok47 and row.model == GROK47_MODEL:
             subtotal = Decimal(grok47['latest_recovery_cost']['reported_subtotal_usd'])
-            cost = f'≥ ${subtotal.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
-            cost_label = '<small>Recovery only</small><br>'
+            cost = f'${subtotal.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
+            cost_label = ''
         else:
             cost = ('Unavailable' if row.model == ASTRA63_MODEL and row.model not in by_model
                     else escape(money(by_model[row.model])))

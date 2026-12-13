@@ -12,6 +12,8 @@ For the original 21 only, cost estimates cover full 44-case campaigns including 
 
 The [GPT-6.3 Astra aggregate](source/GPT_6_3_ASTRA.json) records one direct OpenAI Responses API observation on the same 44 cases: 43/44 strict and 43/44 goals, with all 44 scored. Low reasoning and the default service tier were requested. The run used a separate provider adapter overlay on the [public base](https://github.com/DwellyOrg/OperateBench/tree/6c8efddd7145b3b07e66634ab0bd8527a0a0072d); that link is not the exact executing revision. The **$35.48 pre-tax estimate** applies [OpenAI Standard short-context token rates](https://developers.openai.com/api/docs/models/gpt-6.3-astra), including cache reads and TTL-based cache writes, to complete reported usage for all run attempts, excluding separate diagnostics. Additional fees are unknown; this is not an invoice. The aggregate is licensed CC BY 4.0.
 
+The [Grok 4.7 recovery aggregate](source/GROK_4_7_RECOVERY_20261213.json) updates the existing xAI Responses observation, not the number of observations. Technical replacements increased scoring coverage from 15/44 to 43/44, with 39/43 goals and 12/43 strict passes. One technical exclusion remains outside both rates. Earlier grades are unchanged. The latest recovery used a separate adapter overlay on the [public base](https://github.com/DwellyOrg/OperateBench/tree/29cc46573cd7668dc6c7eb601750f2056c907b8c). The October packet and its cost estimate are retained as history; a comparable full-run estimate for the corrected observation is unavailable.
+
 ## Local validation
 
 Python 3.11+ and the standard library are sufficient. No dependencies, JavaScript, external fonts or network calls are needed.

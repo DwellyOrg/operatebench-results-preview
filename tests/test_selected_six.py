@@ -72,6 +72,7 @@ configured_api_models = build.OPENAI_API_MODELS
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
 class SelectedSixTests(unittest.TestCase):
+    @patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
     def test_public_chart_omits_scored_counts_preserves_metrics_and_order(self):
         html = build.render()
         chart = re.findall(r'<li class="chart-row">(.*?)</li>', html)
@@ -146,6 +147,7 @@ class SelectedSixTests(unittest.TestCase):
             with self.assertRaises(ValueError): build.parse_selected_six(raw,bad)
         with self.assertRaises(ValueError): build.parse_selected_six(raw+b' ',pin)
 
+    @patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
     def test_final_export_bytes_drift(self):
         raw, pin = encode(fixture())
         original_read_bytes = Path.read_bytes
@@ -172,6 +174,7 @@ class SelectedSixTests(unittest.TestCase):
 
     @patch.object(build, 'load_fable', new=lambda: None)
     @patch.object(build, 'load_november', return_value=None)
+    @patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
     def test_active_and_gates(self, _november):
         with patch.object(build, 'load_selected_six', return_value=None):
             baseline=build.outputs()
@@ -267,6 +270,7 @@ class SelectedSixTests(unittest.TestCase):
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
 class ActualSelectedSixTests(unittest.TestCase):
     def test_accepted_actual_goldens(self):
         packet = build.load_selected_six()
@@ -358,6 +362,7 @@ class ActualSelectedSixTests(unittest.TestCase):
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
 class SelectedCostTests(unittest.TestCase):
     def test_combined_cost_note_scopes_legacy_and_names_incomplete_models(self):
         files = build.outputs()

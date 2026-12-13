@@ -322,6 +322,84 @@ def load_selected_six():
     return parse_selected_six(path.read_bytes(), SELECTED_SIX_DIGEST)
 
 
+GROK47_MODEL = 'grok-4.7'
+GROK47_FILE = 'GROK_4_7_RECOVERY_20261213.json'
+GROK47_DIGEST = 'c8134570061e8cb7fadd97a58745013e92beae6f548b4db8ef47670fed3f1d71'
+GROK47_BASELINE = 'a5032145578776f88e32d6235849dfb2243afefc4992827c4344bcc34817e432'
+GROK47_METHOD = ('Grok 4.7 uses one corrected Same44 observation: 43 of 44 cases scored; '
+                 'one technical exclusion is not counted as a quality failure.')
+GROK47_COST = (' The corrected Grok 4.7 full-run estimate is unavailable. '
+               'The archived October cost packet predates this recovery.')
+
+
+def parse_grok47_recovery(raw, digest):
+    if (type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest)
+            or not 0 < len(raw) <= 4096 or sha256(raw).hexdigest() != digest):
+        raise ValueError('Grok 4.7 recovery requires exact approved bytes')
+    value = json.loads(raw, object_pairs_hook=unique_fields)
+    literals = dict(schema_version=1, model=GROK47_MODEL, provider='xai', endpoint='responses',
+                    reasoning='low', date='2026-12-13', effective_run_cost_usd=None,
+                    baseline_sha256=GROK47_BASELINE,
+                    public_base_revision='29cc46573cd7668dc6c7eb601750f2056c907b8c',
+                    source_variant='provider_adapter_overlay')
+    periods = ('earlier_recovery', 'latest_recovery', 'effective')
+    if (type(value) is not dict or set(value) != set(literals).union(periods)
+            or any(type(value[k]) is not type(v) or value[k] != v for k, v in literals.items())):
+        raise ValueError('Invalid Grok 4.7 recovery provenance')
+    core = {'assigned', 'scored', 'goal_completed', 'reliable'}
+    for period, assigned in zip(periods, (29, 7, 44), strict=True):
+        row = value[period]
+        fields = core if period == 'earlier_recovery' else core | {'excluded', 'aborted'}
+        if (type(row) is not dict or set(row) != fields
+                or any(type(n) is not int or n < 0 for n in row.values())
+                or row['assigned'] != assigned
+                or not 0 <= row['reliable'] <= row['goal_completed'] <= row['scored'] <= assigned
+                or (period != 'earlier_recovery' and row['scored'] + row['excluded'] + row['aborted'] != assigned)):
+            raise ValueError('Invalid Grok 4.7 recovery counts')
+    if value['latest_recovery']['assigned'] != 29 - value['earlier_recovery']['scored']:
+        raise ValueError('Grok 4.7 recovery must cover the outstanding technical cases')
+    return value
+
+
+def load_grok47_recovery(baseline):
+    path = ROOT / 'source' / GROK47_FILE
+    if GROK47_DIGEST is None:
+        if os.path.lexists(path):
+            raise ValueError('Grok 4.7 recovery packet is not approved')
+        return None
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(fd, 'rb') as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError('Grok 4.7 recovery packet must be a regular file')
+            raw = stream.read(4097)
+    except OSError as exc:
+        raise ValueError('Approved Grok 4.7 recovery packet is unavailable') from exc
+    value = parse_grok47_recovery(raw, GROK47_DIGEST)
+    if SELECTED_SIX_DIGEST != value['baseline_sha256']:
+        raise ValueError('Grok 4.7 recovery baseline differs')
+    original, = (m for m in baseline['models'] if m['model'] == GROK47_MODEL)
+    earlier, latest, current = (value[x] for x in ('earlier_recovery', 'latest_recovery', 'effective'))
+    if (original['excluded'] != earlier['assigned'] or original['aborted'] != 0
+            or (original['provider'], original['endpoint'], original['reasoning']) !=
+               (value['provider'], value['endpoint'], value['reasoning'])
+            or any(current[k] != original[k] + earlier[k] + latest[k]
+                   for k in ('scored', 'goal_completed', 'reliable'))
+            or any(current[k] != latest[k] for k in ('excluded', 'aborted'))):
+        raise ValueError('Grok 4.7 corrected counts do not reconcile with the original')
+    return value, raw
+
+
+def grok47_observation(rows, costs, packet):
+    if not packet:
+        return rows, costs
+    effective = packet['effective']
+    row = Average(GROK47_MODEL, Fraction(effective['reliable'], effective['scored']),
+                  Fraction(effective['goal_completed'], effective['scored']))
+    return (sorted([row if x.model == GROK47_MODEL else x for x in rows], key=average_order),
+            dict(costs, models=[x for x in costs['models'] if x['model'] != GROK47_MODEL]))
+
+
 NOVEMBER_FILE = 'NOVEMBER_20261105.json'
 NOVEMBER_DIGEST = 'a46e76a1a1bc12135bf38aa9bcc4b5a995c05bcc0fde2dd9462b9d5ded371af8'
 NOVEMBER_MODEL = 'claude-sonnet-5-5'
@@ -829,7 +907,7 @@ def money(row):
     return f'${value:.2f}'
 
 
-def render_chart(rows, costs, packet=None, fable=None, five=()):
+def render_chart(rows, costs, packet=None, fable=None, five=(), grok47=None):
     # Goal achievement includes strict-quality cases: overlay, never add the rates.
     by_model = {r['model']: r for r in costs['models']}
     bars = []
@@ -841,7 +919,8 @@ def render_chart(rows, costs, packet=None, fable=None, five=()):
         label = '<code>' + escape(row.label) + '</code>'
         if packet:
             label = '<span>' + label + '</span>'
-        cost = ('Unavailable' if row.model == ASTRA63_MODEL and row.model not in by_model
+        cost = ('Unavailable' if ((row.model == ASTRA63_MODEL or (grok47 and row.model == GROK47_MODEL))
+                                   and row.model not in by_model)
                 else escape(money(by_model[row.model])))
         if row.model in incomplete_five:
             low = Decimal(by_model[row.model]['mean_cost_low_usd'])
@@ -904,13 +983,17 @@ def render(rows=None):
     return _render(rows, intake[0] if intake else None)
 
 
-def _render(rows, astra63):
+def _render(rows, astra63, grok47_snapshot=None):
     rows = average_rows(rows)
     costs = load_costs(r.model for r in rows)
     packet = load_selected_six()
+    if grok47_snapshot is None:
+        grok47_snapshot = load_grok47_recovery(packet) if packet else None
+    grok47 = grok47_snapshot[0] if grok47_snapshot else None
     if packet:
         costs = combined_costs(costs)
         rows = sorted(rows + selected_averages(packet), key=average_order)
+        rows, costs = grok47_observation(rows, costs, grok47)
     november = load_november()
     if november:
         rows = sorted(rows + [november_average(november)], key=average_order)
@@ -1019,7 +1102,13 @@ def _render(rows, astra63):
             + ' observation aggregate (JSON)</a> · <a href="' + UPSTREAM + '/tree/' + astra63['public_base_revision']
             + '">public base revision for ' + ASTRA63_MODEL + '</a> · evaluated with a separate provider adapter overlay'
             + ' · Responses API; low reasoning and default service tier requested.' + pricing_link + '</p>', 1)
-    chart = render_chart(rows, costs, packet, fable, five)
+    if grok47:
+        note += GROK47_COST
+        template = template.replace('<footer>', '<footer><p><a href="./' + GROK47_FILE
+            + '">Grok 4.7 technical recovery aggregates (JSON)</a> · <a href="' + UPSTREAM
+            + '/tree/' + grok47['public_base_revision']
+            + '">public base revision for the latest recovery</a> · separate provider adapter overlay</p>', 1)
+    chart = render_chart(rows, costs, packet, fable, five, grok47)
     if openai62:
         for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',
                      'Both are average percentages across one or two observations.',
@@ -1036,6 +1125,8 @@ def _render(rows, astra63):
         chart = chart.replace('Both are average percentages across two observations.',
             'Percentages follow the per-model methodology in Methodology &amp; sources below.')
         chart = chart.replace('</p><div class="chart-header"', ' ' + ASTRA63_METHOD + '</p><div class="chart-header"', 1)
+    if grok47:
+        chart = chart.replace('</p><div class="chart-header"', ' ' + GROK47_METHOD + '</p><div class="chart-header"', 1)
     for key, value in {'DOC': DOC, 'SHA': SHA, 'UPSTREAM': UPSTREAM,
                        'STYLE_VERSION': sha256((ROOT / 'tools/style.css').read_bytes()).hexdigest()[:12],
                        'RESULTS': chart, 'COST_NOTE': escape(note)}.items():
@@ -1066,12 +1157,13 @@ def summary_row(row, cost) -> dict:
         average_full_run_estimate=cost)
 
 
-def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=(), astra63=None):
+def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=(), astra63=None, grok47=None):
     by_model = {r['model']: r for r in costs['models']}
     value = {'schema_version': 1,
         'method': 'Unweighted mean of two original per-observation rates; exact rational arithmetic.',
         'cost_assumptions': costs['assumptions'],
-        'models': [summary_row(r, by_model.get(r.model) if r.model == ASTRA63_MODEL else by_model[r.model]) for r in rows]}
+        'models': [summary_row(r, by_model.get(r.model) if r.model == ASTRA63_MODEL
+                   or (grok47 and r.model == GROK47_MODEL) else by_model[r.model]) for r in rows]}
     if packet:
         value['cost_assumptions'] = SELECTED_COST_SCOPE + costs['assumptions']
         value['method'] = 'Unweighted mean of one or two original per-observation rates; exact rational arithmetic.'
@@ -1138,6 +1230,12 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
         value['astra63_provenance'] = dict(packet=ASTRA63_FILE, sha256=ASTRA63_DIGEST,
             public_base_url=f"{UPSTREAM}/tree/{astra63['public_base_revision']}",
             **{k: v for k, v in astra63.items() if k not in ('observations', 'cost')})
+    if grok47:
+        value['method'] += ' ' + GROK47_METHOD
+        value['cost_assumptions'] += GROK47_COST
+        value['grok47_recovery_provenance'] = dict(packet=GROK47_FILE,
+            sha256=GROK47_DIGEST, public_base_url=f"{UPSTREAM}/tree/{grok47['public_base_revision']}",
+            source_variant=grok47['source_variant'])
     summaries = {r['model']: r for r in value['models']}
     value['models'] = []
     for row in sorted(rows, key=average_order):
@@ -1146,6 +1244,9 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
             summary.update(model=row.label, canonical_model=row.model, access_mode='api')
         if astra63 and row.model == ASTRA63_MODEL:
             summary.update(canonical_model=row.model, access_mode='api', observation_count=1)
+        if grok47 and row.model == GROK47_MODEL:
+            summary['effective_coverage'] = {k: grok47['effective'][k]
+                for k in ('assigned', 'scored', 'excluded', 'aborted')}
         value['models'].append(summary)
     return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
 
@@ -1156,9 +1257,12 @@ def outputs():
     rows = average_rows()
     costs = load_costs(r.model for r in rows)
     packet = load_selected_six()
+    snapshot = load_grok47_recovery(packet) if packet else None
+    grok47 = snapshot[0] if snapshot else None
     if packet:
         costs = combined_costs(costs)
         rows = sorted(rows + selected_averages(packet), key=average_order)
+        rows, costs = grok47_observation(rows, costs, grok47)
     november = load_november()
     if november:
         rows = sorted(rows + [november_average(november)], key=average_order)
@@ -1182,8 +1286,8 @@ def outputs():
         costs = dict(costs, models=costs['models'] + [november_cost(new)])
     if astra63:
         rows, costs = add_astra63(rows, costs, astra63)
-    files = {'index.html': _render(None, astra63).encode(),
-            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five, astra63),
+    files = {'index.html': _render(None, astra63, snapshot or ()).encode(),
+            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five, astra63, grok47),
             'REPEAT_20261024.json': (ROOT / 'source/REPEAT_20261024.json').read_bytes(),
             'GEMINI_AGGREGATES.json': (ROOT / 'source/GEMINI_AGGREGATES.json').read_bytes(),
             'favicon.svg': (ROOT / 'tools/favicon.svg').read_bytes(),
@@ -1224,6 +1328,8 @@ def outputs():
         files[FIVE_FILES[model]] = raw
     if intake:
         files[ASTRA63_FILE] = intake[1]  # Same validated byte snapshot used for HTML and JSON.
+    if snapshot:
+        files[GROK47_FILE] = snapshot[1]
     return files
 
 

@@ -9,6 +9,7 @@ from tools import build
 
 
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
 class CostDisplayTests(unittest.TestCase):
     def test_plain_prices_preserve_all_38_published_amounts(self):
         page = build.outputs()['index.html'].decode()

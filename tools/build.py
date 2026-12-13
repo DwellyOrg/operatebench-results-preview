@@ -956,6 +956,7 @@ def render_chart(rows, costs, packet=None, fable=None, five=(), grok47=None):
         rate_note = 'Both are average percentages across one or two observations.'
     else:
         rate_note = 'Both are average percentages across two observations.'
+    cost_header = 'Cost' if grok47 else 'Est. run cost'
     chart = ('<figure class="leaderboard" aria-labelledby="chart-title" aria-describedby="chart-note method">'
             '<figcaption id="chart-title">Quality, tasks solved &amp; cost</figcaption>'
             '<div class="chart-key"><span><i class="quality-key" aria-hidden="true"></i>Strict quality</span>'
@@ -965,7 +966,7 @@ def render_chart(rows, costs, packet=None, fable=None, five=(), grok47=None):
             f'(goal achieved), including those passing all checks. {rate_note}</p>'
             '<div class="chart-header" aria-hidden="true"><span>Model</span>'
             '<span class="chart-axis"><span>0%</span><span>50%</span><span>100%</span></span>'
-            '<span>Quality ↓</span><span>Tasks solved</span><span>Est. run cost</span></div>'
+            f'<span>Quality ↓</span><span>Tasks solved</span><span>{cost_header}</span></div>'
             '<ol class="chart">' + ''.join(bars) + '</ol></figure>')
 
     return chart
@@ -1147,7 +1148,9 @@ def _render(rows, astra63, grok47_snapshot=None):
             'Percentages follow the per-model methodology in Methodology &amp; sources below.')
         chart = chart.replace('</p><div class="chart-header"', ' ' + ASTRA63_METHOD + '</p><div class="chart-header"', 1)
     if grok47:
-        chart = chart.replace('</p><div class="chart-header"', ' ' + GROK47_METHOD + '</p><div class="chart-header"', 1)
+        chart = chart.replace('</p><div class="chart-header"', ' ' + GROK47_METHOD
+            + ' The recovery subtotal excludes one unpriced request and is not a full-run estimate.'
+            + '</p><div class="chart-header"', 1)
     for key, value in {'DOC': DOC, 'SHA': SHA, 'UPSTREAM': UPSTREAM,
                        'STYLE_VERSION': sha256((ROOT / 'tools/style.css').read_bytes()).hexdigest()[:12],
                        'RESULTS': chart, 'COST_NOTE': escape(note)}.items():

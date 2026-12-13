@@ -34,6 +34,12 @@ class Grok47RecoveryTests(unittest.TestCase):
                          if '<code>grok-4.7</code>' in x)
         self.assertIn('<small>Recovery only</small><br><strong>≥ $11.12</strong>', chart_row)
         self.assertNotIn('Est. run cost', chart_row)
+        html = active['index.html'].decode()
+        chart_header = html.split('<div class="chart-header"', 1)[1].split('</div>', 1)[0]
+        self.assertTrue(chart_header.endswith('<span>Cost</span>'))
+        chart_note = html.split('<p id="chart-note">', 1)[1].split('</p>', 1)[0]
+        self.assertIn('excludes one unpriced request', chart_note)
+        self.assertIn('not a full-run estimate', chart_note)
         self.assertEqual(row['effective_coverage'], dict(assigned=44, scored=43, excluded=1, aborted=0))
         self.assertIn(b'43 of 44 cases scored', active['index.html'])
         self.assertIn(b'href="./' + FILE.encode() + b'"', active['index.html'])

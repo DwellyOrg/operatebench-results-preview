@@ -32,7 +32,8 @@ class Grok47RecoveryTests(unittest.TestCase):
         chart_row = next(x for x in re.findall(r'<li class="chart-row">.*?</li>',
                                               active['index.html'].decode())
                          if '<code>grok-4.7</code>' in x)
-        self.assertIn('<small>Recovery only</small><br><strong>≥ $11.12</strong>', chart_row)
+        cost_cell = chart_row.split('<span class="chart-stat chart-cost">', 1)[1]
+        self.assertEqual(cost_cell, '<strong>$11.12</strong></span></li>')
         self.assertNotIn('Est. run cost', chart_row)
         html = active['index.html'].decode()
         chart_header = html.split('<div class="chart-header"', 1)[1].split('</div>', 1)[0]

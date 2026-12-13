@@ -324,11 +324,13 @@ def load_selected_six():
 
 GROK47_MODEL = 'grok-4.7'
 GROK47_FILE = 'GROK_4_7_RECOVERY_20261213.json'
-GROK47_DIGEST = 'c8134570061e8cb7fadd97a58745013e92beae6f548b4db8ef47670fed3f1d71'
+GROK47_DIGEST = 'b22a51404f8d6394a967e80af2575c0fae5aeb8c7404c2aaf3435cbede59463a'
 GROK47_BASELINE = 'a5032145578776f88e32d6235849dfb2243afefc4992827c4344bcc34817e432'
 GROK47_METHOD = ('Grok 4.7 uses one corrected Same44 observation: 43 of 44 cases scored; '
                  'one technical exclusion is not counted as a quality failure.')
-GROK47_COST = ('The corrected Grok 4.7 full-run estimate is unavailable. '
+GROK47_COST = ('Grok 4.7 shows only the provider-reported subtotal for the latest technical recovery, '
+               'rounded down to cents. One request has no reported charge. '
+               'The corrected full-run estimate remains unavailable. '
                'The archived October cost packet predates this recovery. ')
 
 
@@ -343,7 +345,7 @@ def parse_grok47_recovery(raw, digest):
                     public_base_revision='29cc46573cd7668dc6c7eb601750f2056c907b8c',
                     source_variant='provider_adapter_overlay')
     periods = ('earlier_recovery', 'latest_recovery', 'effective')
-    if (type(value) is not dict or set(value) != set(literals).union(periods)
+    if (type(value) is not dict or set(value) != set(literals).union(periods, {'latest_recovery_cost'})
             or any(type(value[k]) is not type(v) or value[k] != v for k, v in literals.items())):
         raise ValueError('Invalid Grok 4.7 recovery provenance')
     core = {'assigned', 'scored', 'goal_completed', 'reliable'}
@@ -358,6 +360,13 @@ def parse_grok47_recovery(raw, digest):
             raise ValueError('Invalid Grok 4.7 recovery counts')
     if value['latest_recovery']['assigned'] != 29 - value['earlier_recovery']['scored']:
         raise ValueError('Grok 4.7 recovery must cover the outstanding technical cases')
+    cost = value['latest_recovery_cost']
+    if (type(cost) is not dict or set(cost) != {'scope', 'currency', 'reported_subtotal_usd', 'unpriced_requests'}
+            or cost['scope'] != 'latest_technical_recovery' or cost['currency'] != 'USD'
+            or type(cost['reported_subtotal_usd']) is not str
+            or not re.fullmatch(r'(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,10})?', cost['reported_subtotal_usd'])
+            or type(cost['unpriced_requests']) is not int or cost['unpriced_requests'] != 1):
+        raise ValueError('Invalid partial Grok 4.7 recovery cost')
     return value
 
 
@@ -916,9 +925,14 @@ def render_chart(rows, costs, packet=None, fable=None, five=(), grok47=None):
         label = '<code>' + escape(row.label) + '</code>'
         if packet:
             label = '<span>' + label + '</span>'
-        cost = ('Unavailable' if ((row.model == ASTRA63_MODEL or (grok47 and row.model == GROK47_MODEL))
-                                   and row.model not in by_model)
-                else escape(money(by_model[row.model])))
+        cost_label = '<span class="metric-label">Est. run cost</span>'
+        if grok47 and row.model == GROK47_MODEL:
+            subtotal = Decimal(grok47['latest_recovery_cost']['reported_subtotal_usd'])
+            cost = f'≥ ${subtotal.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
+            cost_label = '<small>Recovery only</small><br>'
+        else:
+            cost = ('Unavailable' if row.model == ASTRA63_MODEL and row.model not in by_model
+                    else escape(money(by_model[row.model])))
         if row.model in incomplete_five:
             low = Decimal(by_model[row.model]['mean_cost_low_usd'])
             cost = f'${low.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
@@ -934,7 +948,7 @@ def render_chart(rows, costs, packet=None, fable=None, five=(), grok47=None):
             '<strong>' + percent(row.quality) + '</strong></span>'
             '<span class="chart-stat goal-stat"><span class="metric-label">Tasks solved</span>'
             '<strong>' + percent(row.goal) + '</strong></span>'
-            '<span class="chart-stat chart-cost"><span class="metric-label">Est. run cost</span>'
+            '<span class="chart-stat chart-cost">' + cost_label +
             '<strong>' + cost + '</strong></span></li>')
     if fable:
         rate_note = 'Percentages follow the per-model methodology in Methodology &amp; sources below.'
@@ -1253,6 +1267,7 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
         if grok47 and row.model == GROK47_MODEL:
             summary['effective_coverage'] = {k: grok47['effective'][k]
                 for k in ('assigned', 'scored', 'excluded', 'aborted')}
+            summary['latest_recovery_cost'] = grok47['latest_recovery_cost']
         value['models'].append(summary)
     return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
 

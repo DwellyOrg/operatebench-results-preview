@@ -328,8 +328,8 @@ GROK47_DIGEST = 'c8134570061e8cb7fadd97a58745013e92beae6f548b4db8ef47670fed3f1d7
 GROK47_BASELINE = 'a5032145578776f88e32d6235849dfb2243afefc4992827c4344bcc34817e432'
 GROK47_METHOD = ('Grok 4.7 uses one corrected Same44 observation: 43 of 44 cases scored; '
                  'one technical exclusion is not counted as a quality failure.')
-GROK47_COST = (' The corrected Grok 4.7 full-run estimate is unavailable. '
-               'The archived October cost packet predates this recovery.')
+GROK47_COST = ('The corrected Grok 4.7 full-run estimate is unavailable. '
+               'The archived October cost packet predates this recovery. ')
 
 
 def parse_grok47_recovery(raw, digest):
@@ -367,14 +367,7 @@ def load_grok47_recovery(baseline):
         if os.path.lexists(path):
             raise ValueError('Grok 4.7 recovery packet is not approved')
         return None
-    try:
-        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
-        with os.fdopen(fd, 'rb') as stream:
-            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                raise ValueError('Grok 4.7 recovery packet must be a regular file')
-            raw = stream.read(4097)
-    except OSError as exc:
-        raise ValueError('Approved Grok 4.7 recovery packet is unavailable') from exc
+    raw = read_regular_packet(path, 4096, 'Grok 4.7 recovery')
     value = parse_grok47_recovery(raw, GROK47_DIGEST)
     if SELECTED_SIX_DIGEST != value['baseline_sha256']:
         raise ValueError('Grok 4.7 recovery baseline differs')
@@ -513,10 +506,8 @@ def parse_astra63(raw, digest):
     return value
 
 
-def read_astra63(path, digest):
-    """Read just the approved regular packet from a trusted local staging directory."""
-    if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
-        raise ValueError('Astra 6.3 requires an approved byte pin')
+def read_regular_packet(path, limit, label):
+    """Read one bounded regular file from a trusted local staging directory."""
     try:
         # Check the object actually opened, not just its name before open.
         # A nonblocking open cannot wait for a writer on a substituted FIFO.
@@ -527,14 +518,20 @@ def read_astra63(path, digest):
         # Retain symlink rejection on systems without native no-follow flags.
         before = path.lstat()
         if not stat.S_ISREG(before.st_mode):
-            raise ValueError('Astra 6.3 packet must be a regular file')
+            raise ValueError(f'{label} packet must be a regular file')
         with open(path, 'rb', opener=open_packet) as stream:
             opened = os.fstat(stream.fileno())
             if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
-                raise ValueError('Astra 6.3 packet must be the same regular file')
-            raw = stream.read(ASTRA63_MAX_BYTES + 1)
+                raise ValueError(f'{label} packet must be the same regular file')
+            return stream.read(limit + 1)
     except OSError:
-        raise ValueError('Astra 6.3 packet missing or unreadable') from None
+        raise ValueError(f'{label} packet missing or unreadable') from None
+
+
+def read_astra63(path, digest):
+    if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        raise ValueError('Astra 6.3 requires an approved byte pin')
+    raw = read_regular_packet(path, ASTRA63_MAX_BYTES, 'Astra 6.3')
     return parse_astra63(raw, digest), raw
 
 
@@ -969,6 +966,15 @@ SELECTED_COST_SCOPE = ('The original 21 retain historical campaign tariffs and R
                        'All costs are estimates, not invoices. For the original 21 only: ')
 
 
+def selected_cost_scope(grok47):
+    if not grok47:
+        return SELECTED_COST_SCOPE
+    return GROK47_COST + SELECTED_COST_SCOPE.replace(
+        'The six additional estimates use official current API rates as of 2026-10-30;',
+        'The five displayed October-cohort estimates use API rates as of 2026-10-30;'
+    ).replace('mistral-large-4, grok-4.7, GLM-5.3', 'mistral-large-4, GLM-5.3')
+
+
 def five_cost_scope(packets):
     groups = {}
     for packet in packets:
@@ -1021,7 +1027,7 @@ def _render(rows, astra63, grok47_snapshot=None):
         rows, costs = add_astra63(rows, costs, astra63)
     template = (ROOT / 'tools/template.html').read_text()
     if packet:
-        note = SELECTED_COST_SCOPE + costs['assumptions']
+        note = selected_cost_scope(grok47) + costs['assumptions']
         template = re.sub(r'(?<![\d.])\b21 models\b', f'{len(rows)} models', template).replace('<strong>21</strong>', f'<strong>{len(rows)}</strong>')
         template = template.replace('two original per-observation rates', 'one or two original per-observation rates')
         template = template.replace('with heterogeneous settings:', 'with heterogeneous runtime/evaluator versions and provider settings:')
@@ -1103,7 +1109,8 @@ def _render(rows, astra63, grok47_snapshot=None):
             + '">public base revision for ' + ASTRA63_MODEL + '</a> · evaluated with a separate provider adapter overlay'
             + ' · Responses API; low reasoning and default service tier requested.' + pricing_link + '</p>', 1)
     if grok47:
-        note += GROK47_COST
+        template = template.replace('current cost aggregates and assumptions</a>',
+                                    'historical October cost aggregates and assumptions</a>', 1)
         template = template.replace('<footer>', '<footer><p><a href="./' + GROK47_FILE
             + '">Grok 4.7 technical recovery aggregates (JSON)</a> · <a href="' + UPSTREAM
             + '/tree/' + grok47['public_base_revision']
@@ -1165,7 +1172,7 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
         'models': [summary_row(r, by_model.get(r.model) if r.model == ASTRA63_MODEL
                    or (grok47 and r.model == GROK47_MODEL) else by_model[r.model]) for r in rows]}
     if packet:
-        value['cost_assumptions'] = SELECTED_COST_SCOPE + costs['assumptions']
+        value['cost_assumptions'] = selected_cost_scope(grok47) + costs['assumptions']
         value['method'] = 'Unweighted mean of one or two original per-observation rates; exact rational arithmetic.'
         if packet['schema_version'] == 2:
             value['method'] = ('Unweighted mean of one or two per-observation rates; '
@@ -1232,7 +1239,6 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
             **{k: v for k, v in astra63.items() if k not in ('observations', 'cost')})
     if grok47:
         value['method'] += ' ' + GROK47_METHOD
-        value['cost_assumptions'] += GROK47_COST
         value['grok47_recovery_provenance'] = dict(packet=GROK47_FILE,
             sha256=GROK47_DIGEST, public_base_url=f"{UPSTREAM}/tree/{grok47['public_base_revision']}",
             source_variant=grok47['source_variant'])

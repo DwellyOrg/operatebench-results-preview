@@ -2,6 +2,8 @@
 import json
 from fractions import Fraction
 from hashlib import sha256
+from html import unescape
+import os
 import unittest
 from unittest.mock import patch
 
@@ -53,3 +55,18 @@ class Grok47RecoveryTests(unittest.TestCase):
         changed = json.dumps(value).encode()
         with self.assertRaises(ValueError):
             build.parse_grok47_recovery(changed, sha256(changed).hexdigest())
+
+    def test_build_with_optional_open_flags_unavailable(self):
+        with patch.dict(os.__dict__):
+            for flag in ('O_NONBLOCK', 'O_NOFOLLOW'):
+                os.__dict__.pop(flag, None)
+            self.assertIn(FILE, build.outputs())
+
+    def test_active_cost_scope_separates_historical_grok(self):
+        active = build.outputs()
+        html = active['index.html'].decode()
+        note = unescape(html.split('<p id="cost-note">', 1)[1].split('</p>', 1)[0])
+        self.assertEqual(note, json.loads(active['MODEL_AVERAGES.json'])['cost_assumptions'])
+        self.assertIn('five displayed October-cohort estimates', note)
+        self.assertNotIn('mistral-large-4, grok-4.7, GLM-5.3', note)
+        self.assertIn('historical October cost aggregates and assumptions</a>', html)

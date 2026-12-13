@@ -11,5 +11,11 @@
   "earlier_recovery": {"assigned": 29, "scored": 22, "goal_completed": 21, "reliable": 6},
   "latest_recovery": {"assigned": 7, "scored": 6, "goal_completed": 3, "reliable": 1, "excluded": 1, "aborted": 0},
   "effective": {"assigned": 44, "scored": 43, "goal_completed": 39, "reliable": 12, "excluded": 1, "aborted": 0},
-  "effective_run_cost_usd": null
+  "effective_run_cost_usd": null,
+  "latest_recovery_cost": {
+    "scope": "latest_technical_recovery",
+    "currency": "USD",
+    "reported_subtotal_usd": "11.129104",
+    "unpriced_requests": 1
+  }
 }

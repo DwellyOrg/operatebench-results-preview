@@ -4,6 +4,7 @@ from fractions import Fraction
 from hashlib import sha256
 from html import unescape
 import os
+import re
 import unittest
 from unittest.mock import patch
 
@@ -24,6 +25,21 @@ class Grok47RecoveryTests(unittest.TestCase):
                          (Fraction(12, 43), Fraction(39, 43)))
         self.assertEqual(row['observation_count'], 1)
         self.assertIsNone(row['average_full_run_estimate'])
+        self.assertEqual(row['latest_recovery_cost'], {
+            'scope': 'latest_technical_recovery', 'currency': 'USD',
+            'reported_subtotal_usd': '11.129104', 'unpriced_requests': 1,
+        })
+        chart_row = next(x for x in re.findall(r'<li class="chart-row">.*?</li>',
+                                              active['index.html'].decode())
+                         if '<code>grok-4.7</code>' in x)
+        self.assertIn('<small>Recovery only</small><br><strong>≥ $11.12</strong>', chart_row)
+        self.assertNotIn('Est. run cost', chart_row)
+        html = active['index.html'].decode()
+        chart_header = html.split('<div class="chart-header"', 1)[1].split('</div>', 1)[0]
+        self.assertTrue(chart_header.endswith('<span>Cost</span>'))
+        chart_note = html.split('<p id="chart-note">', 1)[1].split('</p>', 1)[0]
+        self.assertIn('excludes one unpriced request', chart_note)
+        self.assertIn('not a full-run estimate', chart_note)
         self.assertEqual(row['effective_coverage'], dict(assigned=44, scored=43, excluded=1, aborted=0))
         self.assertIn(b'43 of 44 cases scored', active['index.html'])
         self.assertIn(b'href="./' + FILE.encode() + b'"', active['index.html'])
@@ -70,3 +86,13 @@ class Grok47RecoveryTests(unittest.TestCase):
         self.assertIn('five displayed October-cohort estimates', note)
         self.assertNotIn('mistral-large-4, grok-4.7, GLM-5.3', note)
         self.assertIn('historical October cost aggregates and assumptions</a>', html)
+
+    def test_resealed_recovery_cost_must_remain_partial_and_scoped(self):
+        raw = (build.ROOT / 'source' / FILE).read_bytes()
+        for mutation in ({'unpriced_requests': False}, {'unpriced_requests': 0},
+                         {'scope': 'full_run'}, {'reported_subtotal_usd': 'NaN'}):
+            value = json.loads(raw)
+            value['latest_recovery_cost'].update(mutation)
+            changed = json.dumps(value).encode()
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                build.parse_grok47_recovery(changed, sha256(changed).hexdigest())

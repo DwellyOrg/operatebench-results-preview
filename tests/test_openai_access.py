@@ -19,6 +19,7 @@ def encode_canonical(value):
 
 
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
 class OpenAIAccessTests(unittest.TestCase):
     def test_api_labels_and_all_provider_results_are_preserved(self):
         files = build.outputs()

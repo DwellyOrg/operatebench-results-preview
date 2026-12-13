@@ -133,6 +133,7 @@ class CarbonTests(unittest.TestCase):
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
 class ApprovedCarbonTests(unittest.TestCase):
     def test_real_approved_packet_and_historical_parity(self):
         fixtures = build.ROOT/'tests/fixtures'

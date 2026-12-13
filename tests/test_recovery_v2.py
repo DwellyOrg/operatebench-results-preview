@@ -79,6 +79,7 @@ class RecoveryTests(unittest.TestCase):
         groups.append(dict(groups[1], source_revision=build.ORIGINAL_SOURCE, count=1))
         self.assertEqual(build.parse_selected_six(*encode(p)), p)
 
+    @patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
     def test_export_and_shared_chart(self):
         from unittest.mock import patch
         p = recovery()

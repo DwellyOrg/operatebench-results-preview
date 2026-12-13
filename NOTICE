@@ -98,3 +98,5 @@ owned by Prospire Technologies Ltd and licensed CC BY 4.0.
 The approved source/RICURSIVEAI_RIPPLE_65B_PREVIEW_NVFP4.json and its site copy record one Ripple observation and both public technical source revisions. The conditional conservative reported-usage estimate has unknown total cost, fees and invoice; see the packet for assumptions.
 
 Nemotron: approved sanitized aggregate in source/NVIDIA_NEMOTRON_3_5_SUPER_VL_120B_A12B_NVFP4.json and generated site/ copy. The run used a separate provider adapter overlay on the public base.
+
+The Grok 4.7 technical recovery aggregate is in source/GROK_4_7_RECOVERY_20261213.json and its generated site copy. It updates one existing Same44 API observation and preserves earlier grades and downloads. The result is owned by Prospire Technologies Ltd. and licensed CC BY 4.0.

@@ -88,6 +88,7 @@ def fixture():
 @patch.object(build, 'load_openai62', new=lambda: [])
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_december', new=lambda: [])
 class AverageTests(unittest.TestCase):
     def test_footer_wrap_and_generated_stylesheet(self):
         files = build.outputs()
@@ -226,8 +227,8 @@ class AverageTests(unittest.TestCase):
                          {r['model']:r for r in costs['models']})
         html = outputs['index.html'].decode()
         notice = (build.ROOT/'NOTICE').read_text()
-        count = 38 + int(build.ASTRA63_DIGEST is not None)
-        singles = 'fifteen' if count == 39 else 'fourteen'
+        count = 38 + int(build.ASTRA63_DIGEST is not None) + sum(p is not None for p in build.DECEMBER_DIGESTS.values())
+        singles = {38: 'fourteen', 39: 'fifteen', 40: 'sixteen', 41: 'seventeen'}[count]
         for text in (f'{count} API summary rows (23 two-observation means, {singles} single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json',
                      'source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.',
                      'These data and the site results content are CC BY 4.0, owned by',

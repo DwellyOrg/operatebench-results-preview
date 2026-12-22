@@ -656,7 +656,7 @@ def parse_fable(data, digest):
 
 def _parse_observations(data, digest, model, reasoning, label='November', fixed_date=None, ids=None,
                         provider='anthropic', endpoint='messages', observation_count=2, cost_assumptions=False,
-                        additional_sources=False, source_variant=None):
+                        additional_sources=False, source_variant=None, public_source=True):
     if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
         raise ValueError(f'{label} requires an approved byte pin')
     raw = data.encode() if isinstance(data, str) else data
@@ -669,11 +669,12 @@ def _parse_observations(data, digest, model, reasoning, label='November', fixed_
     if source_variant is not None:
         literals['source_variant'] = source_variant
     if (type(value) is not dict or set(value) != set(literals) | {
-            'source_revision', 'date', 'observations'} | ({'cost_assumptions'} if cost_assumptions else set())
+            'date', 'observations'} | ({'source_revision'} if public_source else set())
+            | ({'cost_assumptions'} if cost_assumptions else set())
             | ({'additional_source_revisions'} if additional_sources and 'additional_source_revisions' in value else set())
             or any(type(value[k]) is not type(v) or value[k] != v for k, v in literals.items())
-            or type(value['source_revision']) is not str
-            or not re.fullmatch(r'[0-9a-f]{40}', value['source_revision'])
+            or (public_source and (type(value['source_revision']) is not str
+                or not re.fullmatch(r'[0-9a-f]{40}', value['source_revision'])))
             or type(value['date']) is not str
             or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', value['date'])
             or type(value['observations']) is not list or len(value['observations']) != observation_count):
@@ -999,12 +1000,58 @@ def five_cost_scope(packets):
     return note + ''.join(', '.join(models) + ': ' + assumption + ' ' for assumption, models in groups.items())
 
 
+# Admit only individually reviewed model-level packets, never campaign records.
+DECEMBER_FILES = {
+    'claude-opus-5-6': 'CLAUDE_OPUS_5_6.json',
+    'claude-sonnet-5-6': 'CLAUDE_SONNET_5_6.json',
+}
+DECEMBER_DIGESTS = {
+    'claude-opus-5-6': '1389c16d9eee392cff7cb90253357e08559c771e2921d8051bec63192faeda48',
+    'claude-sonnet-5-6': '9a862d8869e2179c0aab61346a0ce4ba4c7fce5fa2b52b87fc5ec1b66ac8e286',
+}
+DECEMBER_ROUTES = {
+    'claude-opus-5-6': ('anthropic', 'messages', 'adaptive-low'),
+    'claude-sonnet-5-6': ('anthropic', 'messages', 'adaptive-low'),
+}
+DECEMBER_METHOD = ('December intake models each use one observation of the same 44 cases; '
+                   'historical observations and grades are unchanged.')
+
+
+def parse_december(raw, digest, model):
+    if model not in DECEMBER_FILES or not 0 < len(raw) <= 8192:
+        raise ValueError('Unexpected December model or packet size')
+    provider, endpoint, reasoning = DECEMBER_ROUTES[model]
+    return _parse_observations(raw, digest, model, reasoning, label='December intake',
+        ids={'observation-1'}, provider=provider, endpoint=endpoint, observation_count=1,
+        cost_assumptions=True, source_variant='owner-held-execution-evidence', public_source=False)
+
+
+def load_december():
+    packets = []
+    for model, filename in DECEMBER_FILES.items():
+        path, pin = ROOT / 'source' / filename, DECEMBER_DIGESTS[model]
+        if pin is None and not os.path.lexists(path):
+            continue
+        raw = read_regular_packet(path, 8192, 'December intake')
+        packets.append((parse_december(raw, pin, model), raw))
+    return packets
+
+
+def add_december(rows, costs, snapshots):
+    for packet, _ in snapshots:
+        if any(row.model == packet['model'] for row in rows):
+            raise ValueError('Duplicate December result')
+        rows = sorted(rows + [november_average(packet)], key=average_order)
+        costs = dict(costs, models=costs['models'] + [november_cost(packet)])
+    return rows, costs
+
+
 def render(rows=None):
     intake = load_astra63()
     return _render(rows, intake[0] if intake else None)
 
 
-def _render(rows, astra63, grok47_snapshot=None):
+def _render(rows, astra63, grok47_snapshot=None, december=None):
     rows = average_rows(rows)
     costs = load_costs(r.model for r in rows)
     packet = load_selected_six()
@@ -1041,6 +1088,8 @@ def _render(rows, astra63, grok47_snapshot=None):
     if astra63:
         rows, costs = add_astra63(rows, costs, astra63)
     template = (ROOT / 'tools/template.html').read_text()
+    december = load_december() if december is None else december
+    rows, costs = add_december(rows, costs, december)
     if packet:
         note = selected_cost_scope(grok47) + costs['assumptions']
         template = re.sub(r'(?<![\d.])\b21 models\b', f'{len(rows)} models', template).replace('<strong>21</strong>', f'<strong>{len(rows)}</strong>')
@@ -1130,6 +1179,16 @@ def _render(rows, astra63, grok47_snapshot=None):
             + '">Grok 4.7 technical recovery aggregates (JSON)</a> · <a href="' + UPSTREAM
             + '/tree/' + grok47['public_base_revision']
             + '">public base revision for the latest recovery</a> · separate provider adapter overlay</p>', 1)
+    if december:
+        note += ' ' + five_cost_scope([p for p, _ in december])
+        template = re.sub(r'(?<![\d.])\b\d+ models\b', f'{len(rows)} models', template)
+        template = re.sub(r'<strong>\d+</strong>', f'<strong>{len(rows)}</strong>', template, count=1)
+        template = template.replace('descriptive, not a controlled ranking.',
+            'descriptive, not a controlled ranking. ' + DECEMBER_METHOD)
+        for new, _ in december:
+            template = template.replace('<footer>', '<footer><p><a href="./' + DECEMBER_FILES[new['model']]
+                + '">' + escape(new['model']) + ' observation aggregate (JSON)</a> · '
+                + escape(new['reasoning']) + ' requested; execution evidence is owner-held.</p>', 1)
     chart = render_chart(rows, costs, packet, fable, five, grok47)
     if openai62:
         for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',
@@ -1181,7 +1240,7 @@ def summary_row(row, cost) -> dict:
         average_full_run_estimate=cost)
 
 
-def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=(), astra63=None, grok47=None):
+def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=None, openai62=(), five=(), astra63=None, grok47=None, december=()):
     by_model = {r['model']: r for r in costs['models']}
     value = {'schema_version': 1,
         'method': 'Unweighted mean of two original per-observation rates; exact rational arithmetic.',
@@ -1259,6 +1318,15 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
         value['grok47_recovery_provenance'] = dict(packet=GROK47_FILE,
             sha256=GROK47_DIGEST, public_base_url=f"{UPSTREAM}/tree/{grok47['public_base_revision']}",
             source_variant=grok47['source_variant'])
+    if december:
+        value['method'] += ' ' + DECEMBER_METHOD
+        value['cost_assumptions'] += ' ' + five_cost_scope([p for p, _ in december])
+        value['december_provenance'] = [dict(packet=DECEMBER_FILES[p['model']],
+            sha256=sha256(raw).hexdigest(), **{k: v for k, v in p.items() if k != 'observations'})
+            for p, raw in december]
+        for row in value['models']:
+            if row['model'] in {p['model'] for p, _ in december}:
+                row.update(canonical_model=row['model'], access_mode='api', observation_count=1)
     summaries = {r['model']: r for r in value['models']}
     value['models'] = []
     for row in sorted(rows, key=average_order):
@@ -1310,8 +1378,10 @@ def outputs():
         costs = dict(costs, models=costs['models'] + [november_cost(new)])
     if astra63:
         rows, costs = add_astra63(rows, costs, astra63)
-    files = {'index.html': _render(None, astra63, snapshot or ()).encode(),
-            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five, astra63, grok47),
+    december = load_december()
+    rows, costs = add_december(rows, costs, december)
+    files = {'index.html': _render(None, astra63, snapshot or (), december).encode(),
+            'MODEL_AVERAGES.json': aggregate_data(rows, costs, packet, november, fable, carbon, openai62, five, astra63, grok47, december),
             'REPEAT_20261024.json': (ROOT / 'source/REPEAT_20261024.json').read_bytes(),
             'GEMINI_AGGREGATES.json': (ROOT / 'source/GEMINI_AGGREGATES.json').read_bytes(),
             'favicon.svg': (ROOT / 'tools/favicon.svg').read_bytes(),
@@ -1354,6 +1424,8 @@ def outputs():
         files[ASTRA63_FILE] = intake[1]  # Same validated byte snapshot used for HTML and JSON.
     if snapshot:
         files[GROK47_FILE] = snapshot[1]
+    for packet, raw in december:
+        files[DECEMBER_FILES[packet['model']]] = raw
     return files
 
 

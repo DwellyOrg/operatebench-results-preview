@@ -42,6 +42,7 @@ def encode(value):
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_december', new=lambda: [])
 @patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
 class NovemberTests(unittest.TestCase):
     @patch.object(build, 'load_fable', new=lambda: None)

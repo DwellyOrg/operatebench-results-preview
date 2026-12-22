@@ -63,6 +63,7 @@ class ChartModelParser(HTMLParser):
 
 configured_five = build.load_five
 configured_astra63 = build.load_astra63
+configured_december = build.load_december
 configured_api_models = build.OPENAI_API_MODELS
 
 @patch.object(build, 'load_carbon', new=lambda: None)
@@ -71,6 +72,7 @@ configured_api_models = build.OPENAI_API_MODELS
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_december', new=lambda: [])
 class SelectedSixTests(unittest.TestCase):
     @patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
     def test_public_chart_omits_scored_counts_preserves_metrics_and_order(self):
@@ -94,6 +96,7 @@ class SelectedSixTests(unittest.TestCase):
                 patch.object(build, 'load_openai62', new=configured_openai62), \
                 patch.object(build, 'load_five', new=configured_five), \
                 patch.object(build, 'load_astra63', new=configured_astra63), \
+                patch.object(build, 'load_december', new=configured_december), \
                 patch.object(build, 'OPENAI_API_MODELS', configured_api_models):
             packet = build.load_selected_six()
             files = build.outputs()
@@ -102,6 +105,7 @@ class SelectedSixTests(unittest.TestCase):
             added = {p['model'] for p in build.load_openai62()} | {p['model'] for p in build.load_five()}
             if build.ASTRA63_DIGEST is not None:
                 added.add('gpt-6.3-astra')
+            added.update(p['model'] for p, _ in build.load_december())
             rows = [m for m in canonical_models if m not in added]
             self.assertTrue(all(r.get('access_mode') in (None, 'api') for r in all_rows))
             self.assertEqual(len(all_rows), 30 + len(added))
@@ -270,6 +274,7 @@ class SelectedSixTests(unittest.TestCase):
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_december', new=lambda: [])
 @patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
 class ActualSelectedSixTests(unittest.TestCase):
     def test_accepted_actual_goldens(self):
@@ -362,6 +367,7 @@ class ActualSelectedSixTests(unittest.TestCase):
 @patch.object(build, 'load_five', new=lambda: [])
 @patch.object(build, 'OPENAI_API_MODELS', frozenset())
 @patch.object(build, 'load_astra63', new=lambda: None)
+@patch.object(build, 'load_december', new=lambda: [])
 @patch.object(build, 'load_grok47_recovery', new=lambda _baseline: None)
 class SelectedCostTests(unittest.TestCase):
     def test_combined_cost_note_scopes_legacy_and_names_incomplete_models(self):

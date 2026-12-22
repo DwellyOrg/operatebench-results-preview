@@ -19,7 +19,7 @@ class Grok47RecoveryTests(unittest.TestCase):
         active = build.outputs()
         report = json.loads(active['MODEL_AVERAGES.json'])
         models = {r['model']: r for r in report['models']}
-        self.assertEqual(len(models), 39)
+        self.assertEqual(len(models), 39 + len(build.load_december()))
         row = models.pop(MODEL)
         self.assertEqual((Fraction(**row['quality_rate']), Fraction(**row['goal_rate'])),
                          (Fraction(12, 43), Fraction(39, 43)))

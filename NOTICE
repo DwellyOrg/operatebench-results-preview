@@ -15,7 +15,7 @@ source/REPEAT_20261024.json and its generated site/ copy; owner-held audit,
 no public run commit. Costs not reported in this unchanged repeat snapshot;
 historical figures unchanged.
 
-39 API summary rows (23 two-observation means, fifteen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
+41 API summary rows (23 two-observation means, seventeen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
 the historical and repeat observations with newly owner-authorized cost
 aggregates in source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.
 Six additional owner-authorized sanitized observations are preserved in
@@ -100,3 +100,10 @@ The approved source/RICURSIVEAI_RIPPLE_65B_PREVIEW_NVFP4.json and its site copy 
 Nemotron: approved sanitized aggregate in source/NVIDIA_NEMOTRON_3_5_SUPER_VL_120B_A12B_NVFP4.json and generated site/ copy. The run used a separate provider adapter overlay on the public base.
 
 The Grok 4.7 technical recovery aggregate is in source/GROK_4_7_RECOVERY_20261213.json and its generated site copy. It updates one existing Same44 API observation and preserves earlier grades and downloads. The result is owned by Prospire Technologies Ltd. and licensed CC BY 4.0.
+
+The December Opus 5.6 and Sonnet 5.6 sanitized aggregates in
+source/CLAUDE_OPUS_5_6.json and source/CLAUDE_SONNET_5_6.json and their site
+copies each contain one observation of all 44 matched cases. Adaptive thinking
+with low effort was requested. Costs are estimates from reported token usage,
+not invoices. Execution and replay evidence remain owner-held. These results
+are owned by Prospire Technologies Ltd. and licensed CC BY 4.0.

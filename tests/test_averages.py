@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from tools import build
 from test_build import Document
+from test_december_intake import ACCEPTED
 
 
 def historical_ui_bytes(name, raw):
@@ -227,9 +228,10 @@ class AverageTests(unittest.TestCase):
                          {r['model']:r for r in costs['models']})
         html = outputs['index.html'].decode()
         notice = (build.ROOT/'NOTICE').read_text()
-        count = 38 + int(build.ASTRA63_DIGEST is not None) + sum(p is not None for p in build.DECEMBER_DIGESTS.values())
+        count = 41 + len(ACCEPTED)
         singles = {38: 'fourteen', 39: 'fifteen', 40: 'sixteen', 41: 'seventeen',
-                   42: 'eighteen', 43: 'nineteen', 44: 'twenty', 45: 'twenty-one'}[count]
+                   42: 'eighteen', 43: 'nineteen', 44: 'twenty', 45: 'twenty-one',
+                   46: 'twenty-two', 47: 'twenty-three'}[count]
         for text in (f'{count} API summary rows (23 two-observation means, {singles} single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json',
                      'source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.',
                      'These data and the site results content are CC BY 4.0, owned by',

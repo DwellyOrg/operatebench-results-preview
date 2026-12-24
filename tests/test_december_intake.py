@@ -34,6 +34,10 @@ ACCEPTED = {
         'e4b4f2b5411c59e5ec28793535e0e03d421e1ff461aa96d7bfcda31e17728614'),
     'mistral-5-nano': (43, 6, 38, '1.099494', ['14.0%', '88.4%', '$1.10'],
         '67f13e4d6f6c88c93d09927fa8cbd54dfac9f805af782b5d343d85d860b2b3dc'),
+    'deepseek-ai/DeepSeek-V4.1-Flash-1214': (44, 0, 9, '1.99946448', ['0.0%', '20.5%', '$2.00'],
+        '8112b593ff5d8e3bc72afa4d4b61e50710dec3f4bfe7842b4c9d128535047bdd'),
+    'zai-glm-5-4': (44, 4, 41, '8.40614552', ['9.1%', '93.2%', '$8.41'],
+        'd177f67870d3d19ad47e70e5dc0fe2403643819e0c482eac85fb6819908f803b'),
 }
 
 
@@ -63,17 +67,14 @@ class DecemberIntakeTests(unittest.TestCase):
         page = files['index.html'].decode()
         data = json.loads(files['MODEL_AVERAGES.json'])
         rows = {r['model']: r for r in data['models']}
-        self.assertEqual(len(rows), 45)
-        self.assertEqual(page.count('<li class="chart-row">'), 45)
+        self.assertEqual(set(rows) & ADDITIONAL.keys(), ACCEPTED.keys())
+        self.assertEqual(len(rows), 41 + len(ACCEPTED))
+        self.assertEqual(page.count('<li class="chart-row">'), 41 + len(ACCEPTED))
         provenance = {p['model']: p for p in data['december_provenance']}
-        for model in ADDITIONAL.keys() - ACCEPTED.keys():
-            self.assertIsNone(build.DECEMBER_DIGESTS[model])
-            self.assertNotIn(model, rows)
-            self.assertNotIn(model, page)
-            self.assertNotIn(ADDITIONAL[model][0], files)
+        self.assertEqual(provenance.keys(), EXPECTED.keys() | ACCEPTED.keys())
         for model, (scored, strict, goals, usd, display, pin) in ACCEPTED.items():
             with self.subTest(model=model):
-                name = ADDITIONAL[model][0]
+                name, provider, endpoint, reasoning = ADDITIONAL[model]
                 raw = (build.ROOT / 'source' / name).read_bytes()
                 self.assertEqual(sha256(raw).hexdigest(), pin)
                 self.assertEqual(build.DECEMBER_DIGESTS[model], pin)
@@ -81,6 +82,10 @@ class DecemberIntakeTests(unittest.TestCase):
                 self.assertEqual((build.ROOT / 'site' / name).read_bytes(), raw)
                 self.assertIn(f'href="./{name}"', page)
                 packet = json.loads(raw)
+                self.assertEqual((packet['model'], packet['provider'], packet['endpoint'], packet['reasoning']),
+                                 (model, provider, endpoint, reasoning))
+                basis = 'conservative' if model == 'gemini-helium' else 'standard'
+                self.assertEqual(packet['pricing_basis'], f'captured_{basis}_tariff_estimate')
                 obs, = packet.pop('observations')
                 self.assertEqual(provenance[model], dict(packet, packet=name, sha256=pin))
                 self.assertEqual([obs[k] for k in ('assigned', 'scored', 'excluded', 'aborted',
@@ -105,11 +110,13 @@ class DecemberIntakeTests(unittest.TestCase):
             self.assertIn('cover scored cases only', text)
             self.assertIn('separate technical and retry costs are unknown', text)
         for caveat in ('ungraded infrastructure observation', 'not a verified minimum or off mode',
-                       'MINIMAL thinking requested', 'conservative input-and-output tariff estimate'):
+                       'MINIMAL thinking requested', 'conservative input-and-output tariff estimate',
+                       'none reasoning effort requested', 'owner-selected 30000 tokens per request',
+                       'not a verified provider maximum'):
             self.assertIn(caveat, page)
             self.assertIn(caveat, data['cost_assumptions'])
 
-    def test_four_additions_preserve_all_41_summaries_and_downloads(self):
+    def test_scored_cohort_additions_preserve_all_41_summaries_and_downloads(self):
         active = build.outputs()
         old = [(p, raw) for p, raw in build.load_december() if p['model'] in EXPECTED]
         with patch.object(build, 'load_december', return_value=old):
@@ -126,12 +133,37 @@ class DecemberIntakeTests(unittest.TestCase):
             self.assertTrue(after.pop(key).startswith(before.pop(key)))
         self.assertEqual(after, before)
 
+    def test_dated_deepseek_and_glm_preserve_all_45_prior_results(self):
+        added = {'deepseek-ai/DeepSeek-V4.1-Flash-1214', 'zai-glm-5-4'}
+        active = build.outputs()
+        old = [(p, raw) for p, raw in build.load_december() if p['model'] not in added]
+        with patch.object(build, 'load_december', return_value=old):
+            previous = build.outputs()
+        hashes = {name: sha256(raw).hexdigest() for name, raw in previous.items()}
+        self.assertEqual(sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest(),
+                         '924b463f50eebf0313dc2bca99ad2de2999736efa4e83cf1d7287f3cc9caba00')
+        self.assertEqual(active.keys() - previous.keys(), {ADDITIONAL[m][0] for m in added})
+        for name in previous.keys() - {'index.html', 'MODEL_AVERAGES.json'}:
+            self.assertEqual(active[name], previous[name], name)
+        before = json.loads(previous['MODEL_AVERAGES.json'])
+        after = json.loads(active['MODEL_AVERAGES.json'])
+        for key in ('models', 'december_provenance'):
+            after[key] = [r for r in after[key] if r['model'] not in added]
+        # Only the cost prose expands to cover the two additional packets.
+        prior_costs, prior_scope = before.pop('cost_assumptions').rsplit('Cost estimates for ', 1)
+        costs, scope = after.pop('cost_assumptions').rsplit('Cost estimates for ', 1)
+        self.assertTrue(costs.startswith(prior_costs))
+        for model in added:
+            scope = scope.replace(', ' + model, '')
+        self.assertEqual(scope, prior_scope)
+        self.assertEqual(after, before)
+
     def test_historical_rows_metadata_and_downloads_are_unchanged(self):
         self.assertEqual(build.DECEMBER_FILES.keys(), build.DECEMBER_DIGESTS.keys())
         self.assertEqual(build.DECEMBER_FILES.keys(), build.DECEMBER_ROUTES.keys())
         loaded = {p['model'] for p, _ in build.load_december()}
         self.assertEqual(loaded, {m for m, pin in build.DECEMBER_DIGESTS.items() if pin is not None})
-        self.assertTrue(EXPECTED.keys() <= loaded)
+        self.assertEqual(loaded, EXPECTED.keys() | ACCEPTED.keys())
         active = build.outputs()
         with patch.object(build, 'load_december', return_value=[]):
             previous = build.outputs()
@@ -213,7 +245,7 @@ class DecemberIntakeTests(unittest.TestCase):
         report = json.loads(files['MODEL_AVERAGES.json'])
         rows = {r['model']: r for r in report['models']}
         self.assertTrue(set(EXPECTED) <= rows.keys())
-        count = 39 + len(build.load_december())
+        count = 41 + len(ACCEPTED)
         self.assertEqual(len(rows), count)
         page = files['index.html'].decode()
         doc = Document(); doc.feed(page)

@@ -1023,8 +1023,8 @@ DECEMBER_DIGESTS = {
     'mistral-5-flash': '227879c53ba72f8e84ffe330b5477360172f71122e0f19285f334e39722aa392',
     'mistral-5-nano': '67f13e4d6f6c88c93d09927fa8cbd54dfac9f805af782b5d343d85d860b2b3dc',
     'muse-ember-1.1': 'aef87aa9e6bb609e79b4b1e726d08d5ded1cc66369bd84b7dbe69fb43cbaf69d',
-    'zai-glm-5-4': None,
-    'deepseek-ai/DeepSeek-V4.1-Flash-1214': None,
+    'zai-glm-5-4': 'd177f67870d3d19ad47e70e5dc0fe2403643819e0c482eac85fb6819908f803b',
+    'deepseek-ai/DeepSeek-V4.1-Flash-1214': '8112b593ff5d8e3bc72afa4d4b61e50710dec3f4bfe7842b4c9d128535047bdd',
 }
 DECEMBER_ROUTES = {
     'claude-opus-5-6': ('anthropic', 'messages', 'adaptive-low'),

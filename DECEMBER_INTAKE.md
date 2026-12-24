@@ -9,13 +9,16 @@ this same intake, independently of other models' readiness.
 
 The closed schema reuses the site's one-observation aggregate format: schema
 version 1, exact model and route, `currency: USD`,
-`pricing_basis: official_current_tariff_estimate`, `case_set: same-44-cases`,
+model-specific `pricing_basis`, `case_set: same-44-cases`,
 `date`, sanitized `cost_assumptions`, and one `observation-1` with assigned,
 scored, excluded, aborted, goal_completed, reliable, estimated_cost_low_usd,
 estimated_cost_high_usd and incomplete_usage. All count fields are integers;
 assigned is 44, scored plus excluded plus aborted is 44, and strict passes
 are a subset of goal passes among scored cases. Costs are canonical nonnegative
 decimal strings; incomplete usage must be disclosed, never extrapolated.
+The Anthropic packets retain `official_current_tariff_estimate`. For models in
+`DECEMBER_CAPTURED_PRICING`, use the exact mapped basis. These estimates cover
+only scored cases, exclude separate retry and technical costs, and are not invoices.
 
 These packets use `source_variant: owner-held-execution-evidence` instead of a
 `source_revision`. Executing code, replay receipts, case records and accounting

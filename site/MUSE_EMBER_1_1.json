@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "model": "muse-ember-1.1",
+  "provider": "meta",
+  "endpoint": "responses",
+  "reasoning": "minimal",
+  "currency": "USD",
+  "pricing_basis": "captured_standard_tariff_estimate",
+  "case_set": "same-44-cases",
+  "source_variant": "owner-held-execution-evidence",
+  "date": "2026-12-24",
+  "cost_assumptions": "USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Meta Responses API; minimal reasoning effort requested. Cached input is priced separately and reasoning is not added twice to output usage. All 44 assigned original cases were scored.",
+  "observations": [
+    {
+      "id": "observation-1",
+      "assigned": 44,
+      "scored": 44,
+      "excluded": 0,
+      "aborted": 0,
+      "goal_completed": 26,
+      "reliable": 5,
+      "estimated_cost_low_usd": "0.873599756",
+      "estimated_cost_high_usd": "0.873599756",
+      "incomplete_usage": false
+    }
+  ]
+}

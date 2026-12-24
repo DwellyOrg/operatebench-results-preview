@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "method": "Unweighted mean of one or two per-observation rates; technical corrections replace original technical cells; exact rational arithmetic. Fable 5.2 instead uses one whole best-quality observation of two, ordered by exact quality rate, goal rate, then observation ID. Each OpenAI 6.2 model uses one observation. Each additional intake model uses one observation. gpt-6.3-astra uses one scored Same44 API observation. Grok 4.7 uses one corrected Same44 observation: 43 of 44 cases scored; one technical exclusion is not counted as a quality failure. December intake models each use one observation of the same 44 cases; historical observations and grades are unchanged.",
-  "cost_assumptions": "gpt-6.3-astra: one pre-tax USD estimate from complete reported usage at OpenAI Standard short-context token rates, including cache reads and TTL-based cache writes, for all run attempts including any technical recovery, excluding separate diagnostics. Additional fees are unknown; this is not an invoice. For gemini-4-hydrogen, gemini-4-neon, low thinking was requested; the served setting is not independently attested. gemini-4-hydrogen, gemini-4-neon: One observation on the same 44 cases. Low thinking requested on the native Google API. Estimated pre-tax USD from reported input, implicit cache and output tokens at published Standard rates; thinking is counted once within output. All attempts included. No paid grounding tools. Additional fees are unknown; this is not an invoice. muse-ember-1.0: One observation on the same 44 cases. Minimal reasoning requested on the native Meta Responses API. Conditional pre-tax estimate from reported input, cached input and output tokens at published Standard tariffs. The default service tier echo does not independently attest account billing mode. All 45 attempts included, including 52 responses from the retained unscored technical attempt. Reasoning is counted once within output. Additional fees and invoice totals are unknown. Technical correction used a linked later source revision with unchanged Core, instructions, evaluator and cases. ricursiveAI/Ripple-65B-Preview-NVFP4: One observation on the same 44 cases using native River generation and provider-default reasoning. Conditional conservative token estimate uses the published native sampling tariff captured on 19 November 2026: 1 USD per million input tokens and 3 USD per million output tokens. Cached input is not discounted because native scalar presence is indeterminate; separate reasoning usage is unavailable. Reported usage from all 51 retained attempts is included. The displayed lower bound applies to this conservative reported-usage estimate, not to actual charges or the invoice. Interrupted and excluded attempts retain unknown usage and liability; unknown reservation exposure is not added to observed cost. Full cost, fees and invoice remain unknown. Native responses do not independently attest returned model identity or reasoning mode. Every scored record was replayed with its original evaluator. Technical attempts retain both actual public source revisions. One observation is not a statistical performance estimate. moonshotai/Kimi-K3.1-Pro: One observation on the same 44 cases with reasoning off. Reported token estimate uses River published input and output prices captured on 19 November 2026. All reported cached input and reasoning output counters were zero. The observed amount includes retained usage from all 89 attempts and is a lower bound on the reported usage estimate, not an upper bound on total cost. The 41 unpriced rate limit responses and four interrupted attempts retain unknown usage and liability; one interrupted request has no journal reservation. Unknown reservation exposure is not added to observed cost. Additional fees and invoice are unknown. Results from one observation are not a statistical performance estimate. Later corrections used their original frozen source and evaluator. nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4: Pre-tax reported-usage estimate at River published inference rates: USD 0.07 ordinary input, USD 0.024 cached input and USD 0.37 output per million tokens. All original cases and their recorded requests are included. Additional fees and the invoice are unknown. Reasoning was requested off; the served setting was not independently attested. OpenAI 6.2 costs estimate known recorded token usage at Standard and cache-TTL rates for one 44-case observation with declared technical-recovery inclusion. Missing usage remains unknown; no extrapolation is applied. These are estimates, not invoices. gpt-6.2-astra: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 1.7911276 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. gpt-6.2-sol: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 0.4501136 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. Carbon costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. Fable costs use the selected best-quality observation’s reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. November costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. Grok 4.7 shows only the provider-reported subtotal for the latest technical recovery, rounded down to cents. One request has no reported charge. The corrected full-run estimate remains unavailable. The archived October cost packet predates this recovery. The original 21 retain historical campaign tariffs and River owner scenarios, including known retries. Some estimates have incomplete recorded usage. The five displayed October-cohort estimates use API rates as of 2026-10-30; gpt-6.1-terra covers complete recorded usage. claude-haiku-5-5, mistral-large-4, GLM-5.3, moonshotai/Kimi-K3 cover retained recorded usage only; missing usage is excluded. All costs are estimates, not invoices. For the original 21 only: River uses owner-selected $0.12/$0.01/$0.50 per million input/cached-input/output tokens; ranges compare hypothetical all-cached versus no-cache usage. Other estimates retain campaign tariffs. claude-opus-5-6, claude-sonnet-5-6: USD estimate from complete reported token usage priced at captured standard published Anthropic tariffs for all run attempts. Anthropic Messages API; adaptive thinking with low effort requested. Additional fees and invoice total are unknown; this is not an invoice. ",
+  "method": "Unweighted mean of one or two per-observation rates; technical corrections replace original technical cells; exact rational arithmetic. Fable 5.2 instead uses one whole best-quality observation of two, ordered by exact quality rate, goal rate, then observation ID. Each OpenAI 6.2 model uses one observation. Each additional intake model uses one observation. gpt-6.3-astra uses one scored Same44 API observation. Grok 4.7 uses one corrected Same44 observation: 43 of 44 cases scored; one technical exclusion is not counted as a quality failure. December intake models each use one observation of the same 44 cases; historical observations and grades are unchanged. mistral-5-nano: 43 of 44 cases scored (1 excluded, 0 aborted). Both rates use only scored cases. Ungraded cases are not model failures.",
+  "cost_assumptions": "gpt-6.3-astra: one pre-tax USD estimate from complete reported usage at OpenAI Standard short-context token rates, including cache reads and TTL-based cache writes, for all run attempts including any technical recovery, excluding separate diagnostics. Additional fees are unknown; this is not an invoice. For gemini-4-hydrogen, gemini-4-neon, low thinking was requested; the served setting is not independently attested. gemini-4-hydrogen, gemini-4-neon: One observation on the same 44 cases. Low thinking requested on the native Google API. Estimated pre-tax USD from reported input, implicit cache and output tokens at published Standard rates; thinking is counted once within output. All attempts included. No paid grounding tools. Additional fees are unknown; this is not an invoice. muse-ember-1.0: One observation on the same 44 cases. Minimal reasoning requested on the native Meta Responses API. Conditional pre-tax estimate from reported input, cached input and output tokens at published Standard tariffs. The default service tier echo does not independently attest account billing mode. All 45 attempts included, including 52 responses from the retained unscored technical attempt. Reasoning is counted once within output. Additional fees and invoice totals are unknown. Technical correction used a linked later source revision with unchanged Core, instructions, evaluator and cases. ricursiveAI/Ripple-65B-Preview-NVFP4: One observation on the same 44 cases using native River generation and provider-default reasoning. Conditional conservative token estimate uses the published native sampling tariff captured on 19 November 2026: 1 USD per million input tokens and 3 USD per million output tokens. Cached input is not discounted because native scalar presence is indeterminate; separate reasoning usage is unavailable. Reported usage from all 51 retained attempts is included. The displayed lower bound applies to this conservative reported-usage estimate, not to actual charges or the invoice. Interrupted and excluded attempts retain unknown usage and liability; unknown reservation exposure is not added to observed cost. Full cost, fees and invoice remain unknown. Native responses do not independently attest returned model identity or reasoning mode. Every scored record was replayed with its original evaluator. Technical attempts retain both actual public source revisions. One observation is not a statistical performance estimate. moonshotai/Kimi-K3.1-Pro: One observation on the same 44 cases with reasoning off. Reported token estimate uses River published input and output prices captured on 19 November 2026. All reported cached input and reasoning output counters were zero. The observed amount includes retained usage from all 89 attempts and is a lower bound on the reported usage estimate, not an upper bound on total cost. The 41 unpriced rate limit responses and four interrupted attempts retain unknown usage and liability; one interrupted request has no journal reservation. Unknown reservation exposure is not added to observed cost. Additional fees and invoice are unknown. Results from one observation are not a statistical performance estimate. Later corrections used their original frozen source and evaluator. nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4: Pre-tax reported-usage estimate at River published inference rates: USD 0.07 ordinary input, USD 0.024 cached input and USD 0.37 output per million tokens. All original cases and their recorded requests are included. Additional fees and the invoice are unknown. Reasoning was requested off; the served setting was not independently attested. OpenAI 6.2 costs estimate known recorded token usage at Standard and cache-TTL rates for one 44-case observation with declared technical-recovery inclusion. Missing usage remains unknown; no extrapolation is applied. These are estimates, not invoices. gpt-6.2-astra: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 1.7911276 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. gpt-6.2-sol: estimate includes all recorded token usage in the scored observation and 44 retained technical first-response attempts. Their known overhead is 0.4501136 USD. Explicit cache TTL partitions are used; reasoning is already included in output. Additional fees unknown; not an invoice. Carbon costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. Fable costs use the selected best-quality observation’s reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. November costs average reported-usage estimates for one 44-case observation at official current tariffs; stand-alone diagnostics are excluded from costs and quality; missing usage is excluded. These are estimates, not invoices. Grok 4.7 shows only the provider-reported subtotal for the latest technical recovery, rounded down to cents. One request has no reported charge. The corrected full-run estimate remains unavailable. The archived October cost packet predates this recovery. The original 21 retain historical campaign tariffs and River owner scenarios, including known retries. Some estimates have incomplete recorded usage. The five displayed October-cohort estimates use API rates as of 2026-10-30; gpt-6.1-terra covers complete recorded usage. claude-haiku-5-5, mistral-large-4, GLM-5.3, moonshotai/Kimi-K3 cover retained recorded usage only; missing usage is excluded. All costs are estimates, not invoices. For the original 21 only: River uses owner-selected $0.12/$0.01/$0.50 per million input/cached-input/output tokens; ranges compare hypothetical all-cached versus no-cache usage. Other estimates retain campaign tariffs. claude-opus-5-6, claude-sonnet-5-6: USD estimate from complete reported token usage priced at captured standard published Anthropic tariffs for all run attempts. Anthropic Messages API; adaptive thinking with low effort requested. Additional fees and invoice total are unknown; this is not an invoice. gemini-helium: USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Gemini GenerateContent API; MINIMAL thinking requested. This is a conservative input-and-output tariff estimate, not independently verified final billing. All 44 assigned original cases were scored. mistral-5-flash: USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Mistral Chat Completions API; low reasoning effort and standard_only tier requested. Low is a candidate setting, not a verified minimum or off mode. All 44 assigned original cases were scored. mistral-5-nano: USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Mistral Chat Completions API; low reasoning effort and standard_only tier requested. Low is a candidate setting, not a verified minimum or off mode. 43 of 44 assigned cases were scored. One Engine-ended episode has no canonical graded record and is permanently excluded as an ungraded infrastructure observation, not a model failure. It was not regenerated and contributes to neither the plotted rates nor the scored-case cost. muse-ember-1.1: USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Meta Responses API; minimal reasoning effort requested. Cached input is priced separately and reasoning is not added twice to output usage. All 44 assigned original cases were scored. Cost estimates for gemini-helium, mistral-5-flash, mistral-5-nano, muse-ember-1.1 cover scored cases only; separate technical and retry costs are unknown.",
   "models": [
     {
       "model": "gpt-6.2-sol",
@@ -317,6 +317,52 @@
       "observation_count": 2
     },
     {
+      "model": "gemini-helium",
+      "average_quality_percent": "45.5%",
+      "average_goal_achieved_percent": "100.0%",
+      "quality_rate": {
+        "numerator": 5,
+        "denominator": 11
+      },
+      "goal_rate": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "average_full_run_estimate": {
+        "model": "gemini-helium",
+        "pricing_basis": "captured_conservative_tariff_estimate",
+        "incomplete_usage": false,
+        "mean_cost_low_usd": "56.3505015",
+        "mean_cost_high_usd": "56.3505015"
+      },
+      "observation_count": 1,
+      "canonical_model": "gemini-helium",
+      "access_mode": "api"
+    },
+    {
+      "model": "mistral-5-flash",
+      "average_quality_percent": "45.5%",
+      "average_goal_achieved_percent": "100.0%",
+      "quality_rate": {
+        "numerator": 5,
+        "denominator": 11
+      },
+      "goal_rate": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "average_full_run_estimate": {
+        "model": "mistral-5-flash",
+        "pricing_basis": "captured_standard_tariff_estimate",
+        "incomplete_usage": false,
+        "mean_cost_low_usd": "1.47062958",
+        "mean_cost_high_usd": "1.47062958"
+      },
+      "observation_count": 1,
+      "canonical_model": "mistral-5-flash",
+      "access_mode": "api"
+    },
+    {
       "model": "gemini-3.8-flash",
       "average_quality_percent": "45.3%",
       "average_goal_achieved_percent": "100.0%",
@@ -514,6 +560,29 @@
       "observation_count": 2
     },
     {
+      "model": "mistral-5-nano",
+      "average_quality_percent": "14.0%",
+      "average_goal_achieved_percent": "88.4%",
+      "quality_rate": {
+        "numerator": 6,
+        "denominator": 43
+      },
+      "goal_rate": {
+        "numerator": 38,
+        "denominator": 43
+      },
+      "average_full_run_estimate": {
+        "model": "mistral-5-nano",
+        "pricing_basis": "captured_standard_tariff_estimate",
+        "incomplete_usage": false,
+        "mean_cost_low_usd": "1.099494",
+        "mean_cost_high_usd": "1.099494"
+      },
+      "observation_count": 1,
+      "canonical_model": "mistral-5-nano",
+      "access_mode": "api"
+    },
+    {
       "model": "nvidia/GLM-5.2-NVFP4-262K",
       "average_quality_percent": "13.6%",
       "average_goal_achieved_percent": "71.6%",
@@ -533,6 +602,29 @@
         "pricing_basis": "river_owner_cache_scenarios"
       },
       "observation_count": 2
+    },
+    {
+      "model": "muse-ember-1.1",
+      "average_quality_percent": "11.4%",
+      "average_goal_achieved_percent": "59.1%",
+      "quality_rate": {
+        "numerator": 5,
+        "denominator": 44
+      },
+      "goal_rate": {
+        "numerator": 13,
+        "denominator": 22
+      },
+      "average_full_run_estimate": {
+        "model": "muse-ember-1.1",
+        "pricing_basis": "captured_standard_tariff_estimate",
+        "incomplete_usage": false,
+        "mean_cost_low_usd": "0.873599756",
+        "mean_cost_high_usd": "0.873599756"
+      },
+      "observation_count": 1,
+      "canonical_model": "muse-ember-1.1",
+      "access_mode": "api"
     },
     {
       "model": "muse-spark-1.3",
@@ -1352,6 +1444,66 @@
       "source_variant": "owner-held-execution-evidence",
       "date": "2026-12-22",
       "cost_assumptions": "USD estimate from complete reported token usage priced at captured standard published Anthropic tariffs for all run attempts. Anthropic Messages API; adaptive thinking with low effort requested. Additional fees and invoice total are unknown; this is not an invoice."
+    },
+    {
+      "packet": "GEMINI_HELIUM.json",
+      "sha256": "e4b4f2b5411c59e5ec28793535e0e03d421e1ff461aa96d7bfcda31e17728614",
+      "schema_version": 1,
+      "model": "gemini-helium",
+      "provider": "gemini",
+      "endpoint": "generateContent",
+      "reasoning": "MINIMAL",
+      "currency": "USD",
+      "pricing_basis": "captured_conservative_tariff_estimate",
+      "case_set": "same-44-cases",
+      "source_variant": "owner-held-execution-evidence",
+      "date": "2026-12-24",
+      "cost_assumptions": "USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Gemini GenerateContent API; MINIMAL thinking requested. This is a conservative input-and-output tariff estimate, not independently verified final billing. All 44 assigned original cases were scored."
+    },
+    {
+      "packet": "MISTRAL_5_FLASH.json",
+      "sha256": "227879c53ba72f8e84ffe330b5477360172f71122e0f19285f334e39722aa392",
+      "schema_version": 1,
+      "model": "mistral-5-flash",
+      "provider": "mistral",
+      "endpoint": "chat.completions",
+      "reasoning": "low",
+      "currency": "USD",
+      "pricing_basis": "captured_standard_tariff_estimate",
+      "case_set": "same-44-cases",
+      "source_variant": "owner-held-execution-evidence",
+      "date": "2026-12-24",
+      "cost_assumptions": "USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Mistral Chat Completions API; low reasoning effort and standard_only tier requested. Low is a candidate setting, not a verified minimum or off mode. All 44 assigned original cases were scored."
+    },
+    {
+      "packet": "MISTRAL_5_NANO.json",
+      "sha256": "67f13e4d6f6c88c93d09927fa8cbd54dfac9f805af782b5d343d85d860b2b3dc",
+      "schema_version": 1,
+      "model": "mistral-5-nano",
+      "provider": "mistral",
+      "endpoint": "chat.completions",
+      "reasoning": "low",
+      "currency": "USD",
+      "pricing_basis": "captured_standard_tariff_estimate",
+      "case_set": "same-44-cases",
+      "source_variant": "owner-held-execution-evidence",
+      "date": "2026-12-24",
+      "cost_assumptions": "USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Mistral Chat Completions API; low reasoning effort and standard_only tier requested. Low is a candidate setting, not a verified minimum or off mode. 43 of 44 assigned cases were scored. One Engine-ended episode has no canonical graded record and is permanently excluded as an ungraded infrastructure observation, not a model failure. It was not regenerated and contributes to neither the plotted rates nor the scored-case cost."
+    },
+    {
+      "packet": "MUSE_EMBER_1_1.json",
+      "sha256": "aef87aa9e6bb609e79b4b1e726d08d5ded1cc66369bd84b7dbe69fb43cbaf69d",
+      "schema_version": 1,
+      "model": "muse-ember-1.1",
+      "provider": "meta",
+      "endpoint": "responses",
+      "reasoning": "minimal",
+      "currency": "USD",
+      "pricing_basis": "captured_standard_tariff_estimate",
+      "case_set": "same-44-cases",
+      "source_variant": "owner-held-execution-evidence",
+      "date": "2026-12-24",
+      "cost_assumptions": "USD estimate for the evaluated scored-case cohort using reported token usage at captured published rates. Separate technical, interrupted and retry attempts are excluded from this plotted amount and their complete cost is not established. No extrapolation to 44 cases. Additional fees and invoice total are unknown; this is not an invoice. Meta Responses API; minimal reasoning effort requested. Cached input is priced separately and reasoning is not added twice to output usage. All 44 assigned original cases were scored."
     }
   ]
 }

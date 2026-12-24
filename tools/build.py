@@ -656,7 +656,7 @@ def parse_fable(data, digest):
 
 def _parse_observations(data, digest, model, reasoning, label='November', fixed_date=None, ids=None,
                         provider='anthropic', endpoint='messages', observation_count=2, cost_assumptions=False,
-                        additional_sources=False, source_variant=None, public_source=True):
+                        additional_sources=False, source_variant=None, public_source=True, december=False):
     if type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest):
         raise ValueError(f'{label} requires an approved byte pin')
     raw = data.encode() if isinstance(data, str) else data
@@ -666,6 +666,8 @@ def _parse_observations(data, digest, model, reasoning, label='November', fixed_
     literals = dict(schema_version=1, model=model, provider=provider,
         endpoint=endpoint, reasoning=reasoning, currency='USD',
         pricing_basis='official_current_tariff_estimate', case_set='same-44-cases')
+    if december and model in DECEMBER_CAPTURED_PRICING:
+        literals['pricing_basis'] = DECEMBER_CAPTURED_PRICING[model]
     if source_variant is not None:
         literals['source_variant'] = source_variant
     if (type(value) is not dict or set(value) != set(literals) | {
@@ -934,7 +936,10 @@ def render_chart(rows, costs, packet=None, fable=None, five=(), grok47=None):
         else:
             cost = ('Unavailable' if row.model == ASTRA63_MODEL and row.model not in by_model
                     else escape(money(by_model[row.model])))
-        if row.model in incomplete_five:
+        scored_cost = row.model in DECEMBER_CAPTURED_PRICING
+        if scored_cost:
+            cost_label = '<span class="metric-label">Est. scored cost</span>'
+        if row.model in incomplete_five or (scored_cost and by_model[row.model]['incomplete_usage']):
             low = Decimal(by_model[row.model]['mean_cost_low_usd'])
             cost = f'${low.quantize(Decimal(".01"), rounding=ROUND_FLOOR):.2f}'
         bars.append('<li class="chart-row"><div class="chart-model">'
@@ -1004,14 +1009,41 @@ def five_cost_scope(packets):
 DECEMBER_FILES = {
     'claude-opus-5-6': 'CLAUDE_OPUS_5_6.json',
     'claude-sonnet-5-6': 'CLAUDE_SONNET_5_6.json',
+    'gemini-helium': 'GEMINI_HELIUM.json',
+    'mistral-5-flash': 'MISTRAL_5_FLASH.json',
+    'mistral-5-nano': 'MISTRAL_5_NANO.json',
+    'muse-ember-1.1': 'MUSE_EMBER_1_1.json',
+    'zai-glm-5-4': 'ZAI_GLM_5_4.json',
+    'deepseek-ai/DeepSeek-V4.1-Flash-1214': 'DEEPSEEK_V4_1_FLASH_1214.json',
 }
 DECEMBER_DIGESTS = {
     'claude-opus-5-6': '1389c16d9eee392cff7cb90253357e08559c771e2921d8051bec63192faeda48',
     'claude-sonnet-5-6': '9a862d8869e2179c0aab61346a0ce4ba4c7fce5fa2b52b87fc5ec1b66ac8e286',
+    'gemini-helium': 'e4b4f2b5411c59e5ec28793535e0e03d421e1ff461aa96d7bfcda31e17728614',
+    'mistral-5-flash': '227879c53ba72f8e84ffe330b5477360172f71122e0f19285f334e39722aa392',
+    'mistral-5-nano': '67f13e4d6f6c88c93d09927fa8cbd54dfac9f805af782b5d343d85d860b2b3dc',
+    'muse-ember-1.1': 'aef87aa9e6bb609e79b4b1e726d08d5ded1cc66369bd84b7dbe69fb43cbaf69d',
+    'zai-glm-5-4': None,
+    'deepseek-ai/DeepSeek-V4.1-Flash-1214': None,
 }
 DECEMBER_ROUTES = {
     'claude-opus-5-6': ('anthropic', 'messages', 'adaptive-low'),
     'claude-sonnet-5-6': ('anthropic', 'messages', 'adaptive-low'),
+    'gemini-helium': ('gemini', 'generateContent', 'MINIMAL'),
+    'mistral-5-flash': ('mistral', 'chat.completions', 'low'),
+    'mistral-5-nano': ('mistral', 'chat.completions', 'low'),
+    'muse-ember-1.1': ('meta', 'responses', 'minimal'),
+    'zai-glm-5-4': ('mistral', 'chat.completions', 'low'),
+    'deepseek-ai/DeepSeek-V4.1-Flash-1214': ('river', 'chat.completions', 'none'),
+}
+# These estimates cover the scored cohort only, not retry or recovery spending.
+DECEMBER_CAPTURED_PRICING = {
+    'gemini-helium': 'captured_conservative_tariff_estimate',
+    'mistral-5-flash': 'captured_standard_tariff_estimate',
+    'mistral-5-nano': 'captured_standard_tariff_estimate',
+    'muse-ember-1.1': 'captured_standard_tariff_estimate',
+    'zai-glm-5-4': 'captured_standard_tariff_estimate',
+    'deepseek-ai/DeepSeek-V4.1-Flash-1214': 'captured_standard_tariff_estimate',
 }
 DECEMBER_METHOD = ('December intake models each use one observation of the same 44 cases; '
                    'historical observations and grades are unchanged.')
@@ -1023,7 +1055,8 @@ def parse_december(raw, digest, model):
     provider, endpoint, reasoning = DECEMBER_ROUTES[model]
     return _parse_observations(raw, digest, model, reasoning, label='December intake',
         ids={'observation-1'}, provider=provider, endpoint=endpoint, observation_count=1,
-        cost_assumptions=True, source_variant='owner-held-execution-evidence', public_source=False)
+        cost_assumptions=True, source_variant='owner-held-execution-evidence', public_source=False,
+        december=True)
 
 
 def load_december():
@@ -1044,6 +1077,30 @@ def add_december(rows, costs, snapshots):
         rows = sorted(rows + [november_average(packet)], key=average_order)
         costs = dict(costs, models=costs['models'] + [november_cost(packet)])
     return rows, costs
+
+
+def december_coverage(snapshots):
+    notes = []
+    for packet, _ in snapshots:
+        obs = packet['observations'][0]
+        if obs['scored'] < obs['assigned']:
+            notes.append(f"{packet['model']}: {obs['scored']} of {obs['assigned']} cases scored "
+                         f"({obs['excluded']} excluded, {obs['aborted']} aborted).")
+    if notes:
+        notes.append('Both rates use only scored cases. Ungraded cases are not model failures.')
+    return ' '.join(notes)
+
+
+def december_usage_note(snapshots):
+    scored = [p for p, _ in snapshots if p['model'] in DECEMBER_CAPTURED_PRICING]
+    if not scored:
+        return ''
+    models = ', '.join(p['model'] for p in scored)
+    notes = [f'Cost estimates for {models} cover scored cases only; separate technical and retry costs are unknown.']
+    for p in scored:
+        if p['observations'][0]['incomplete_usage']:
+            notes.append(f"{p['model']}: incomplete usage; the chart shows a lower bound rounded down to cents.")
+    return ' '.join(notes)
 
 
 def render(rows=None):
@@ -1089,6 +1146,7 @@ def _render(rows, astra63, grok47_snapshot=None, december=None):
         rows, costs = add_astra63(rows, costs, astra63)
     template = (ROOT / 'tools/template.html').read_text()
     december = load_december() if december is None else december
+    usage_note = december_usage_note(december)
     rows, costs = add_december(rows, costs, december)
     if packet:
         note = selected_cost_scope(grok47) + costs['assumptions']
@@ -1180,7 +1238,10 @@ def _render(rows, astra63, grok47_snapshot=None, december=None):
             + '/tree/' + grok47['public_base_revision']
             + '">public base revision for the latest recovery</a> · separate provider adapter overlay</p>', 1)
     if december:
-        note += ' ' + five_cost_scope([p for p, _ in december])
+        note += ' ' + five_cost_scope([p for p, _ in december]) + usage_note
+        if usage_note:
+            template = template.replace('Run cost estimate</strong><p>Estimated campaign costs—not production pricing or invoices.',
+                                        'Cost</strong><p>Cost coverage varies by model. Estimates are not invoices.')
         template = re.sub(r'(?<![\d.])\b\d+ models\b', f'{len(rows)} models', template)
         template = re.sub(r'<strong>\d+</strong>', f'<strong>{len(rows)}</strong>', template, count=1)
         template = template.replace('descriptive, not a controlled ranking.',
@@ -1190,6 +1251,10 @@ def _render(rows, astra63, grok47_snapshot=None, december=None):
                 + '">' + escape(new['model']) + ' observation aggregate (JSON)</a> · '
                 + escape(new['reasoning']) + ' requested; execution evidence is owner-held.</p>', 1)
     chart = render_chart(rows, costs, packet, fable, five, grok47)
+    disclosures = ' '.join(filter(None, (december_coverage(december), usage_note)))
+    if disclosures:
+        chart = chart.replace('</p><div class="chart-header"', ' ' + escape(disclosures)
+                              + '</p><div class="chart-header"', 1)
     if openai62:
         for text in ('Percentages follow the per-model methodology in Methodology &amp; sources below.',
                      'Both are average percentages across one or two observations.',
@@ -1320,7 +1385,9 @@ def aggregate_data(rows, costs, packet=None, november=None, fable=None, carbon=N
             source_variant=grok47['source_variant'])
     if december:
         value['method'] += ' ' + DECEMBER_METHOD
-        value['cost_assumptions'] += ' ' + five_cost_scope([p for p, _ in december])
+        if coverage := december_coverage(december):
+            value['method'] += ' ' + coverage
+        value['cost_assumptions'] += ' ' + five_cost_scope([p for p, _ in december]) + december_usage_note(december)
         value['december_provenance'] = [dict(packet=DECEMBER_FILES[p['model']],
             sha256=sha256(raw).hexdigest(), **{k: v for k, v in p.items() if k != 'observations'})
             for p, raw in december]

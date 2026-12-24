@@ -1,6 +1,6 @@
 # OperateBench model results
 
-A static, offline results preview with 41 API entries for 41 exact model IDs across all represented providers. Each row shows strict quality, tasks solved (goal achievement), and a full-run cost estimate where available. Fable 5.2 selects one whole best-quality observation of two. A single horizontal bar overlays strict quality in mint and goal achievement in blue on a common 0–100% scale. Goal achievement includes strict-quality cases; the rates are not added.
+A static, offline results preview with 45 API entries for 45 exact model IDs across all represented providers. Each row shows strict quality, tasks solved (goal achievement), and cost where available. Cost scope varies by model. Fable 5.2 selects one whole best-quality observation of two. A single horizontal bar overlays strict quality in mint and goal achievement in blue on a common 0–100% scale. Goal achievement includes strict-quality cases; the rates are not added.
 
 For entries other than Fable 5.2, each metric is the unweighted arithmetic mean of one or two original per-observation rates, calculated with exact rational arithmetic. It is not a pooled rate. Rows sort by exact quality rate descending, exact goal achievement rate descending, case-insensitive row label ascending, then exact row label ascending. Display percentages round to one decimal place. The original 21 models retain their two-rate means; the six earlier additional models and both OpenAI 6.2 API entries have one observation each. Heterogeneous runtime/evaluator versions and provider settings make these descriptive observations, not a controlled ranking.
 
@@ -39,7 +39,7 @@ Original OperateBench results are owned by Prospire Technologies Ltd. The pinned
 The approved NOVEMBER_20261105.json preserves both claude-sonnet-5-5 observations
 from public source revision 213d672ddaa8ec296c6b0bbe7b9c8e01785e020e
 (https://github.com/DwellyOrg/OperateBench/tree/213d672ddaa8ec296c6b0bbe7b9c8e01785e020e).
-The preview comprises 23 two-observation means, seventeen single-observation rates and one best-of-two Fable selection.
+The preview comprises 23 two-observation means, twenty-one single-observation rates and one best-of-two Fable selection.
 Sonnet means are strict quality 39/88, goal achievement 81/88 and USD 20.309033
 per 44-case observation, using complete reported usage at official current tariffs.
 Stand-alone diagnostics are excluded from row costs and quality. These are
@@ -112,3 +112,8 @@ Execution and replay evidence remain owner-held, with no public exact
 executing-source identity claimed. Packet dates are aggregate preparation
 dates. See [December intake](DECEMBER_INTAKE.md) for the reusable, individually
 pinned intake and its publication boundary.
+
+For `gemini-helium`, `mistral-5-flash`, `mistral-5-nano` and `muse-ember-1.1`,
+the existing `average_full_run_estimate` field covers the scored cohort only.
+Separate technical and retry costs are unknown. Nano has 43 scored cases and
+one ungraded infrastructure exclusion; the other three have 44 scored cases.

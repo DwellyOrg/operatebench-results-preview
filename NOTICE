@@ -15,7 +15,7 @@ source/REPEAT_20261024.json and its generated site/ copy; owner-held audit,
 no public run commit. Costs not reported in this unchanged repeat snapshot;
 historical figures unchanged.
 
-41 API summary rows (23 two-observation means, seventeen single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
+45 API summary rows (23 two-observation means, twenty-one single-observation rates and one best-of-two Fable selection): site/MODEL_AVERAGES.json combines
 the historical and repeat observations with newly owner-authorized cost
 aggregates in source/AVERAGE_COSTS.json and its site/AVERAGE_COSTS.json copy.
 Six additional owner-authorized sanitized observations are preserved in
@@ -107,3 +107,9 @@ copies each contain one observation of all 44 matched cases. Adaptive thinking
 with low effort was requested. Costs are estimates from reported token usage,
 not invoices. Execution and replay evidence remain owner-held. These results
 are owned by Prospire Technologies Ltd. and licensed CC BY 4.0.
+
+The December aggregates in source/GEMINI_HELIUM.json, source/MISTRAL_5_FLASH.json,
+source/MISTRAL_5_NANO.json and source/MUSE_EMBER_1_1.json and their site copies
+each record one observation. Rates and estimates cover only scored cases:
+43 for Nano and 44 for each other model. Nano's ungraded infrastructure case
+is not a model failure. Separate technical and retry costs are unknown.
